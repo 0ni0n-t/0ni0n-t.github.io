@@ -1,0 +1,4077 @@
+<!DOCTYPE html>
+<html lang="ko" data-mode="text">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IAM 원리: 최소권한·역할·정책 평가 | 클라우드 보안 레슨</title>
+<link rel="canonical" href="https://0ni0n-t.github.io/lessons/cloud/3-2-iam/">
+<meta property="og:url" content="https://0ni0n-t.github.io/lessons/cloud/3-2-iam/">
+<!--SEO:START-->
+<meta name="description" content="3.1에서 '열쇠는 고객 몫'이라고 했다. 이번엔 그 열쇠(권한)를 누구에게, 얼마나, 어떻게 나눠 주는지를 호텔 키카드에 빗대어 요청이 통과하고 막히는 모습으로 확인한다.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IAM 원리: 최소권한·역할·정책 평가">
+<meta property="og:description" content="3.1에서 '열쇠는 고객 몫'이라고 했다. 이번엔 그 열쇠(권한)를 누구에게, 얼마나, 어떻게 나눠 주는지를 호텔 키카드에 빗대어 요청이 통과하고 막히는 모습으로 확인한다.">
+<meta property="og:locale" content="ko_KR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"IAM 원리: 최소권한·역할·정책 평가","description":"3.1에서 '열쇠는 고객 몫'이라고 했다. 이번엔 그 열쇠(권한)를 누구에게, 얼마나, 어떻게 나눠 주는지를 호텔 키카드에 빗대어 요청이 통과하고 막히는 모습으로 확인한다.","inLanguage":"ko","educationalLevel":"입문","timeRequired":"PT40M","learningResourceType":"interactive lesson","teaches":["인증과 인가를 구분하고 '기본은 거부'를 설명한다","정책이 Action·Resource로 허용 범위를 좁히는 방식을 읽는다","RBAC로 사람이 늘어도 권한을 관리하는 법을 안다","최소권한과 임시 자격증명을 우선하는 이유를 설명한다","정책 없음 / Allow만 / Allow+Deny의 결과를 판정한다"]}</script>
+<!--SEO:END-->
+<style>
+:root{--paper:#f4ebe0;--sheet:#f9f2e8;--card:#f8f0e6;--stage:#faf3e9;--line:#ddd3c5;--lineStrong:#c6bbac;--ink:#1d1b18;--ink2:#34302b;--muted:#6f6961;--accent:#cfe3b2;--accent2:#b2d491;--good:#4caf50;--warn:#e8a33a;--bad:#e5534b;--ease:cubic-bezier(.2,.7,.2,1);--sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SFMono-Regular","Cascadia Mono","D2Coding","Consolas","Menlo","Liberation Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:13px/1.4 var(--mono)}
+button{font:inherit;color:inherit}
+.btn{border:1.5px solid var(--ink);background:var(--card);border-radius:8px;padding:6px 11px;box-shadow:1.5px 2.5px 0 var(--ink);cursor:pointer;transition:transform .12s var(--ease),box-shadow .12s var(--ease),background .2s var(--ease);white-space:nowrap}
+.btn:active,.btn.is-on{box-shadow:none;transform:translate(1px,1.5px)}
+.btn.is-on,.btn.primary{background:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.window{display:grid;grid-template-rows:54px 1fr;width:100vw;height:100vh;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--sheet);min-width:0}
+.brand{font-weight:800;letter-spacing:.03em;white-space:nowrap}
+.brand i{display:inline-block;width:11px;height:11px;background:var(--accent2);border:1.5px solid var(--ink);transform:rotate(45deg);margin-right:9px;vertical-align:-1px}
+.crumb{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .spacer{flex:1}
+.drawer-btn{display:none}
+.body{display:grid;grid-template-columns:296px 1fr 376px;min-height:0}
+.nav{background:var(--sheet);border-right:1px solid var(--line);overflow:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.nav h3,.card h4{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.chap-h{width:100%;display:flex;gap:9px;align-items:center;padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;font-weight:700}
+.chap-h .num{display:inline-grid;place-items:center;min-width:22px;height:22px;border:1.5px solid var(--ink);border-radius:6px;font-size:11px;background:var(--paper)}
+.chap-h .car{margin-left:auto;transition:transform .3s var(--ease)}
+.chap.open .car{transform:rotate(90deg)}
+.chap-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.chap.open .chap-b{grid-template-rows:1fr}
+.chap-b>div{overflow:hidden}
+.chap-b ul{list-style:none;margin:0;padding:0 8px 8px}
+.chap-b li{padding:6px 8px;border-radius:8px;color:var(--muted);font-size:12px}
+.chap-b li.has-link a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1.5px solid var(--accent2)}
+.chap-b li.is-current{background:var(--accent);color:var(--ink);font-weight:700}
+.prog{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.prog-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.prog-bar{height:9px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);overflow:hidden}
+.prog-bar i{display:block;height:100%;width:0;background:var(--accent2);transition:width .7s var(--ease)}
+.center{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 20px;min-width:0;min-height:0}
+.lhead h1{margin:0;font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.lhead .summary{color:var(--muted);margin:6px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip-t{border:1.5px solid var(--ink);border-radius:999px;padding:2px 9px;font-size:11px;background:var(--card)}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:260px}
+.stage-svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;touch-action:none}
+.stage.zoomed .stage-svg{cursor:grab}
+.metrics{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:64%;pointer-events:none}
+.metric{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 13px;overflow:hidden;min-width:104px}
+.metric::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lineStrong)}
+.metric[data-level=good]::before{background:var(--good)}
+.metric[data-level=warn]::before{background:var(--warn)}
+.metric[data-level=bad]::before{background:var(--bad)}
+.metric .k{font-size:10.5px;color:var(--muted)}
+.metric .v{font-size:17px;font-weight:800}
+.metric .v small{font-size:11px;color:var(--muted);font-weight:600;margin-left:2px}
+.metric.flash{animation:flash 1.5s var(--ease)}
+@keyframes flash{0%{background:var(--accent);border-color:var(--accent2)}100%{background:var(--card);border-color:var(--line)}}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.tools .row{display:flex;gap:6px}
+.controls{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;flex-wrap:wrap;background:rgba(249,242,232,.92);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.3px solid var(--ink)}
+.legend b.sq{border-radius:2px}
+.timeline{position:relative;display:grid;padding:2px 0}
+.tl-rail{position:absolute;top:15px;height:3px;background:var(--line);border-radius:2px}
+.tl-rail i{display:block;height:100%;width:0;background:var(--accent2);border-radius:2px;transition:width .7s var(--ease)}
+.tl-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;cursor:pointer;padding:0 2px;min-width:0}
+.tl-dot{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink);background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:700;transition:transform .3s var(--ease),background .3s var(--ease)}
+.tl-step.is-done .tl-dot{background:var(--accent)}
+.tl-step.is-current .tl-dot{background:#2e7d32;color:#fff;transform:scale(1.08);box-shadow:1.5px 2.5px 0 var(--ink)}
+.tl-lab{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tl-step.is-current .tl-lab{color:var(--ink);font-weight:700}
+.guide{border-left:1px solid var(--line);background:var(--sheet);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.guide-scroll{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.gloss dl{margin:8px 0 0;font-size:12px}.gloss dt{font-weight:800;margin-top:7px}.gloss dd{margin:1px 0 0;color:var(--ink2)}
+.gloss summary{cursor:pointer;font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.g-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.badge{border:1.5px solid var(--ink);border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;letter-spacing:.06em;box-shadow:1.5px 2.5px 0 var(--ink);color:var(--ink)}
+.g-title{font-size:19px;font-weight:800;line-height:1.25;margin:10px 0 8px}
+.g-body p{margin:0 0 9px}
+.g-body ul{margin:0 0 9px;padding-left:18px}
+.g-body li{margin:3px 0}
+.term{background:linear-gradient(transparent 58%,var(--accent2) 58%);font-weight:700}
+code{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;font-family:var(--mono)}
+.callout{border:1.5px solid var(--ink);border-radius:10px;padding:9px 11px;margin:10px 0;font-size:12.5px;background:#fffaf2}
+.callout[data-kind=tip]{background:#eef6e4}
+.callout[data-kind=warn]{background:#fbe9d0}
+.callout[data-kind=insight]{background:#efe7f8}
+.callout[data-kind=next]{background:#e6eef8}
+.callout .ck{font-weight:800;font-size:10.5px;letter-spacing:.06em;display:block;margin-bottom:3px}
+.changes{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--lineStrong);font-size:12px}
+.changes li{display:flex;gap:7px;padding:2px 0}
+.changes .op{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:4px;border:1.2px solid var(--ink);font-weight:800;font-size:11px;line-height:1}
+.op.add{background:var(--accent)}.op.del{background:#f8d5cf}.op.mod{background:#fbe5bd}
+.navbtns{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--sheet)}
+.navbtns .next{flex:1;overflow:hidden;text-overflow:ellipsis}
+.g-anim{animation:slidein .36s var(--ease)}
+@keyframes slidein{from{opacity:0;transform:translateX(var(--dx,0px))}to{opacity:1;transform:none}}
+.goals ul{list-style:none;margin:8px 0 0;padding:0}
+.goals li{display:flex;gap:9px;padding:5px 0;align-items:flex-start;color:var(--muted)}
+.goals .cb{width:16px;height:16px;flex:none;border:1.5px solid var(--ink);border-radius:4px;display:grid;place-items:center;font-size:11px;background:var(--paper);transition:background .3s var(--ease)}
+.goals li.is-done{color:var(--ink)}
+.goals li.is-done .cb{background:var(--good);color:#fff}
+.ent-label{font:700 12px var(--mono);fill:var(--ink);paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+.ent-sub{font:500 11px var(--mono);fill:var(--muted);paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+.zone-label{font:800 11px var(--mono);fill:var(--ink2);letter-spacing:.03em}
+.pill-t{font:700 10.5px var(--mono)}
+.glyph *{vector-effect:non-scaling-stroke}
+.link{fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.link-dashed{stroke-dasharray:5 4.5}
+.link-off{stroke:#a59c90;stroke-dasharray:4 5}
+.link-beat{stroke:var(--good);stroke-dasharray:1.5 5.5;stroke-width:2.4}
+.link-cut{stroke:var(--bad);stroke-dasharray:7 6}
+.is-dead{filter:saturate(.25);opacity:.55}
+.spot{animation:spot 1.5s var(--ease) forwards;pointer-events:none}
+@keyframes spot{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+html[data-layout=tablet] .body{grid-template-columns:1fr 340px}
+html[data-layout=tablet] .nav{position:fixed;z-index:30;top:54px;left:0;bottom:0;width:296px;transform:translateX(-102%);transition:transform .35s var(--ease);box-shadow:4px 0 0 rgba(29,27,24,.08)}
+html[data-layout=tablet].drawer-open .nav{transform:none}
+html[data-layout=tablet] .drawer-btn{display:inline-block}
+html[data-layout=tablet] #kbd{display:none}
+html[data-layout=stack],html[data-layout=stack] body{height:auto}
+html[data-layout=stack] .window{height:auto;min-height:100vh;overflow:visible;grid-template-rows:54px auto}
+html[data-layout=stack] .body{display:flex;flex-direction:column}
+html[data-layout=stack] .center{padding:12px}
+html[data-layout=stack] .stage{height:58vh;min-height:320px}
+html[data-layout=stack] .lhead h1{font-size:23px}
+html[data-layout=stack] .guide{border-left:0;display:block}
+html[data-layout=stack] .guide-scroll{padding:12px 12px 84px;overflow:visible}
+html[data-layout=stack] .nav{border-right:0;border-top:1px solid var(--line);order:3;padding-bottom:84px}
+html[data-layout=stack] .navbtns{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;z-index:40}
+html[data-layout=stack] .tl-lab,html[data-layout=stack] #kbd{display:none}
+html[data-layout=stack] .legend{display:none}
+html[data-layout=stack] .metrics{max-width:100%;right:12px;top:auto;bottom:52px}
+.modes{display:flex;gap:6px}
+.modes .btn{text-decoration:none;padding:5px 10px;font-size:12px}
+html[data-mode=text] #modeText,html[data-mode=steps] #modeSteps{background:var(--accent);box-shadow:none;transform:translate(1px,1.5px)}
+html[data-mode=text],html[data-mode=text] body{height:auto}
+html[data-mode=text] .window{width:100%;height:auto;min-height:100vh;overflow:visible;grid-template-rows:54px auto}
+html[data-mode=text] .top{position:sticky;top:0;z-index:50}
+html[data-mode=text] .body,html[data-mode=text] #kbd,html[data-mode=text] .drawer-btn{display:none}
+html[data-mode=steps] .text-view{display:none}
+.text-view{max-width:760px;width:100%;margin:0 auto;padding:28px 20px 80px;font-family:var(--sans);font-size:16px;line-height:1.75}
+.g-body,.callout,.quiz,.goals li{font-family:var(--sans);font-size:14px;line-height:1.6}
+:focus-visible{outline:3px solid #2e7d32;outline-offset:2px}
+.quiz,.tv-quiz{border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fffaf2}
+.quiz-label{font-size:11px;font-weight:800;color:var(--muted);margin:0 0 4px;letter-spacing:.04em}
+.quiz-q{font-weight:700;margin:0 0 8px}
+.quiz-opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);padding:8px 10px;cursor:pointer;font:inherit;box-shadow:1.5px 2.5px 0 var(--ink);min-height:40px}
+.opt:hover:not(:disabled){background:var(--accent)}
+.opt:disabled{cursor:default;box-shadow:none;color:var(--ink2)}
+.opt.is-answer,.opt.is-right{background:#dcefc9}
+.opt.is-wrong{background:#f8d5cf}
+.opt.is-answer::after,.opt.is-right::after{content:"  ✓ 정답";font-weight:800}
+.opt.is-wrong::after{content:"  ✗ 내 답";font-weight:800}
+.quiz-fb{margin-top:8px;font-size:13px}.quiz-fb p{margin:0 0 5px}
+.quiz-fb .verdict{font-weight:800}
+.retry{font-size:11px;padding:3px 8px;margin-top:4px}
+.review{margin-top:14px;border-top:1px dashed var(--lineStrong);padding-top:10px}
+.review h4{margin:0 0 4px;font-size:12px}
+.goals li.is-wrong .cb{background:#f8d5cf}
+.tbl{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0 10px}
+.tbl caption{text-align:left;font-weight:700;margin-bottom:4px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+.tbl tbody th{text-align:left;font-weight:600}
+.tbl td.c{background:#fde3c8}.tbl td.p{background:#dbe8f7}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;font-size:12px;line-height:1.5}
+pre code{border:0;background:none;padding:0}
+.tv-quiz ol{margin:4px 0 6px;padding-left:22px}
+.tv-quiz details summary{cursor:pointer;font-weight:800}
+.text-view h1{font-size:30px;font-weight:800;line-height:1.2;margin:6px 0 10px}
+.text-view h2{font-size:19px;line-height:1.35;margin:0 0 10px}
+.text-view a{color:var(--ink)}
+.tv-crumb,.tv-meta{color:var(--muted);font-size:12px;margin:0}
+.tv-sum{color:var(--ink2);margin:0 0 8px}
+.tv-head .btn{display:inline-block;text-decoration:none;margin-top:6px}
+.tv-box,.tv-step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0;scroll-margin-top:70px}
+.tv-box ul,.tv-box ol,.tv-step ul{padding-left:20px;margin:0}
+.tv-toc a{text-decoration:none;border-bottom:1px solid var(--lineStrong)}
+.tv-step p{margin:0 0 10px}
+.tv-badge{display:inline-block;border:1.5px solid var(--ink);border-radius:6px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px;margin-right:4px;background:#f6e6c9}
+.tv-badge[data-chapter=problem]{background:#f8d5cf}.tv-badge[data-chapter=solution]{background:var(--accent)}.tv-badge[data-chapter=technique]{background:#d6e5f6}.tv-badge[data-chapter=tradeoff]{background:#fbe5bd}.tv-badge[data-chapter=insight]{background:#e7ddf5}.tv-badge[data-chapter=recap]{background:var(--ink);color:var(--paper)}
+.tv-callout{border:1.5px solid var(--ink);border-radius:10px;padding:9px 12px;margin:10px 0;font-size:14px;background:#eef6e4}
+.tv-callout[data-kind=warn]{background:#fbe9d0}.tv-callout[data-kind=insight]{background:#efe7f8}.tv-callout[data-kind=next]{background:#e6eef8}
+.tv-key{border-left:3px solid var(--accent2);padding:2px 0 2px 12px;margin:10px 0;font-size:14px}
+.tv-key p{margin:0 0 2px}
+.tv-answer{margin:10px 0;border:1.5px dashed var(--lineStrong);border-radius:10px;padding:8px 12px}
+.tv-answer summary{cursor:pointer;font-weight:800}
+.tv-see{font-size:13px;margin:8px 0 0!important}
+.tv-box dt{font-weight:800;margin-top:8px}.tv-box dd{margin:0;color:var(--ink2)}
+.tv-src{font-size:13px;overflow-wrap:anywhere}
+.tv-pn{display:flex;justify-content:space-between;gap:12px;margin-top:24px;font-weight:700}
+@media (max-width:700px){.modes .btn{padding:5px 7px;font-size:11px}.brand{font-size:12px}.crumb#crumb{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="window">
+  <header class="top">
+    <button class="btn drawer-btn" id="drawerBtn">☰ 목차</button>
+    <a class="brand" href="/" style="color:inherit;text-decoration:none"><i></i>0ni0n__T · CLOUD·SEC LESSON</a>
+    <div class="crumb" id="crumb"></div>
+    <div class="spacer"></div>
+    <div class="modes"><a class="btn" id="modeText" href="#text">텍스트로 읽기</a><a class="btn" id="modeSteps" href="#">스텝 레슨</a></div>
+    <div class="crumb" id="kbd">← → 이동 · R 다시 보기 · Space 일시정지 · Ctrl+휠 줌 · 0 맞춤</div>
+  </header>
+<!--TEXT:START-->
+<article class="text-view" id="textView" lang="ko"><header class="tv-head"><p class="tv-crumb">3계층 클라우드</p><h1>IAM 원리: 최소권한·역할·정책 평가</h1><p class="tv-sum">3.1에서 '열쇠는 고객 몫'이라고 했다. 이번엔 그 열쇠(권한)를 누구에게, 얼마나, 어떻게 나눠 주는지를 호텔 키카드에 빗대어 요청이 통과하고 막히는 모습으로 확인한다.</p><p class="tv-meta">40분 · 입문 · 12스텝</p><p><a class="btn primary" href="#cloud-3-2-1">스텝 레슨(그림)으로 보기 →</a></p></header><section class="tv-box"><h2>이 레슨에서 배우는 것</h2><ul><li>인증과 인가를 구분하고 '기본은 거부'를 설명한다</li><li>정책이 Action·Resource로 허용 범위를 좁히는 방식을 읽는다</li><li>RBAC로 사람이 늘어도 권한을 관리하는 법을 안다</li><li>최소권한과 임시 자격증명을 우선하는 이유를 설명한다</li><li>정책 없음 / Allow만 / Allow+Deny의 결과를 판정한다</li></ul></section><nav class="tv-box tv-toc" aria-label="목차"><h2>목차</h2><ol><li><a href="#cloud-3-2-text-1">3.1에서 이어서: 열쇠를 나눠 주는 체계 = IAM</a></li><li><a href="#cloud-3-2-text-2">예측: 정책이 하나도 없는 사용자의 요청은?</a></li><li><a href="#cloud-3-2-text-3">예측: 정책이 허용한 것만 통과할까?</a></li><li><a href="#cloud-3-2-text-4">사람이 많아지면: 권한은 직무 역할에, 사람은 역할에 배정</a></li><li><a href="#cloud-3-2-text-5">예측: 자격증명이 유출되면 피해가 넓은 쪽은?</a></li><li><a href="#cloud-3-2-text-6">예측: 마스터키를 '필요한 방만 여는 카드'로 바꾸려면?</a></li><li><a href="#cloud-3-2-text-7">영구 열쇠 대신 일회용 카드: 임시 자격증명</a></li><li><a href="#cloud-3-2-text-8">예측: 정책이 겹치면 누가 이길까?</a></li><li><a href="#cloud-3-2-text-9">실전: 정책 JSON을 읽고 판정하기</a></li><li><a href="#cloud-3-2-text-10">너무 좁히면: 최소권한의 비용</a></li><li><a href="#cloud-3-2-text-11">같은 원리, 3사의 다른 이름</a></li><li><a href="#cloud-3-2-text-12">Recap: 열쇠는 좁게, 역할로, 임시로. 겹치면 Deny가 이긴다</a></li></ol></nav><section class="tv-step" id="cloud-3-2-text-1"><h2><span class="tv-badge" data-chapter="setup">배경</span> 1. 3.1에서 이어서: 열쇠를 나눠 주는 체계 = IAM</h2><p>3.1의 결론: 어떤 클라우드 모델을 써도 데이터와 '누가 접근할 수 있는가'는 끝까지 고객 몫이다. 호텔로 치면 <b>내 짐과 방 열쇠는 내가 챙긴다</b>. 3.1의 사고도 보관함(버킷)이 '누구나 읽기'로 열려 있던 것이었다.</p><p>남은 질문은 이것이다. 그 열쇠(권한)를 <b>누구에게, 얼마나, 어떻게</b> 나눠 줄까? 이 질문에 답하는 체계가 <span class='term'>IAM</span>(Identity and Access Management, 자격증명·접근관리)이다.</p><p>비유: IAM은 <b>호텔 키카드 시스템</b>이다. 프런트에서 신분을 확인하고(<span class='term'>인증</span>), 카드로 열 수 있는 문만 열린다(<span class='term'>인가</span>).</p><p>참고로 3.1의 버킷은 정책에 '누구나 읽기'를 <b>직접 허용</b>해 둔 상태였다. 이번 레슨에서는 허용을 어떻게 좁히는지 배운다. 예시는 AWS 기준이다(GCP·Azure는 11번 스텝에서 비교).</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 먼저 아래 '지난 레슨 복습' 3문제로 3.1을 떠올리고 시작하자. 이번 레슨의 예측 문제도 가이드 카드에서 푼다.</aside><div class="tv-key"><p><b>3.1 → 3.2</b></p><ul><li>3.1: 열쇠는 고객 몫</li><li>3.2: 누구에게, 얼마나, 어떻게?</li><li>비유: 호텔 키카드 시스템</li></ul></div><div class="tv-review"><h3>지난 레슨 복습</h3><div class="tv-quiz"><p><b>문제 · </b>IaaS에서 운영체제 업데이트(패치)는 누구 몫이었나?</p><ol type="A"><li>고객</li><li>업체</li><li>업체가 하고 고객은 승인만</li></ol><details><summary>정답과 해설</summary><p><b>정답: A. 고객</b></p><ul><li>A: IaaS 고객은 OS부터 직접 올리고 관리한다.</li><li>B: PaaS부터 업체 몫이다.</li><li>C: IaaS에서는 OS 층 전체가 고객 몫이다.</li></ul></details></div><div class="tv-quiz"><p><b>문제 · </b>SaaS에서도 고객에게 남는 것은?</p><ol type="A"><li>아무것도 없다</li><li>데이터와 '누가 접근할 수 있나'</li><li>서버 관리</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 데이터와 '누가 접근할 수 있나'</b></p><ul><li>A: 책임이 0이 되는 모델은 없다.</li><li>B: 그래서 이번 레슨(IAM)이 필요하다.</li><li>C: 서버는 IaaS부터 업체 몫이다.</li></ul></details></div><div class="tv-quiz"><p><b>문제 · </b>3.1의 버킷 공개 사고는 누구 책임이었나?</p><ol type="A"><li>업체</li><li>고객</li><li>둘 다 아니다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 고객</b></p><ul><li>A: 스토리지 장비는 업체 몫이지만 접근 정책은 아니다.</li><li>B: 접근 정책을 '누구나 읽기'로 연 것은 고객이다.</li><li>C: 책임 공유 모델에서 접근 정책의 주인은 고객이다.</li></ul></details></div></div><p class="tv-see"><a href="#cloud-3-2-1">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-2"><h2><span class="tv-badge" data-chapter="problem">문제</span> 2. 예측: 정책이 하나도 없는 사용자의 요청은?</h2><p>새로 만든 사용자에게 아직 아무 정책(허용 규칙)도 붙이지 않았다. 신분 확인(인증)은 통과했다. 이 사용자가 버킷을 읽으려 하면 어떻게 될까?</p><p>비유: 프런트에서 신분 확인은 끝났는데, 키카드에 출입 규칙이 하나도 입력되지 않은 상태다.</p><div class="tv-quiz"><p><b>예측 문제 · </b>정책이 하나도 없는 사용자가 버킷을 읽으면?</p><ol type="A"><li>허용: 신분 확인을 통과했으니까</li><li>거부: 허용 규칙이 없으니까</li><li>읽기는 되고 쓰기만 막힌다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 거부: 허용 규칙이 없으니까</b></p><ul><li>A: 신분 확인(인증)은 '누구인지'만 확인한다. 무엇을 할 수 있는지(인가)는 별개다.</li><li>B: 허용 규칙이 없으면 암묵적 거부(기본 거부)다.</li><li>C: 읽기도 허용 규칙이 있어야 된다. 기본은 모든 요청 거부다.</li></ul><p>AWS 원칙 ①: 모든 요청은 기본적으로 암묵적 거부다(root user만 예외로 전체 권한). AWS 문서에 따르면 IAM 사용자는 권한을 받기 전에는 아무것도 할 수 없다.</p><div class="tv-key"><p><b>정답: 거부</b></p><ul><li>허용 규칙이 없으면 암묵적 거부</li><li>AWS 원칙 ①: 모든 요청은 기본 거부</li><li>(root user만 예외로 전체 권한)</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-2-2">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-3"><h2><span class="tv-badge" data-chapter="solution">해결</span> 3. 예측: 정책이 허용한 것만 통과할까?</h2><p>허용 규칙이 없으면 기본 거부이므로, <span class='term'>정책</span>으로 명시적으로 허용해야 한다. 정책의 핵심 칸은 셋이다: <span class='term'>Effect</span>(허용/거부), <span class='term'>Action</span>(무슨 동작), <span class='term'>Resource</span>(어느 대상).</p><p>AWS 공식 예시를 요약하면 아래와 같다(계정·리전 등 생략). <code>dynamodb:*</code>는 'DynamoDB(AWS의 데이터베이스 서비스)의 모든 동작'이라는 뜻이다.</p><p><pre><code>{
+  "Effect": "Allow",
+  "Action": "dynamodb:*",
+  "Resource": "…:table/Books"
+}</code></pre></p><aside class="tv-callout" data-kind="tip"><b>팁</b> 비유: 키카드에 '3층 301호' 출입 규칙 하나가 입력된 상태다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>이 정책을 가진 사용자가 (a) Books 테이블을 읽으면? (b) 다른 테이블을 읽으면?</p><ol type="A"><li>(a) 허용 (b) 허용</li><li>(a) 허용 (b) 거부</li><li>(a) 거부 (b) 거부</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. (a) 허용 (b) 거부</b></p><ul><li>A: Resource가 Books 테이블로 좁혀져 있다.</li><li>B: 정책이 허용한 Action·Resource 조합만 통과한다.</li><li>C: Books에 대한 DynamoDB 동작은 명시적으로 허용됐다.</li></ul><p>허용된 조합 밖의 요청은 다시 기본 거부로 돌아간다. 비유: 301호만 열리는 카드.</p><div class="tv-key"><p><b>정답: (a) 허용 (b) 거부</b></p><ul><li>정책이 허용한 Action·Resource만 통과</li><li>나머지는 다시 기본 거부</li><li>비유: 301호만 열리는 카드</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-2-3">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-4"><h2><span class="tv-badge" data-chapter="solution">해결</span> 4. 사람이 많아지면: 권한은 직무 역할에, 사람은 역할에 배정</h2><p>사용자마다 정책을 따로 붙이면 사람이 늘수록 관리가 어려워진다. <span class='term'>RBAC</span>(Role-Based Access Control, 역할 기반 접근 제어)는 권한을 <b>직무 역할</b>에 붙이고, 사람은 역할에 배정한다(NIST 정의). AWS에서는 그룹에 정책을 붙이면 멤버 모두가 같은 권한을 가진다.</p><p>비유: '청소 담당' 카드, '프런트' 카드처럼 <b>직무별 카드</b>를 만들고 사람을 배정한다. 새 직원이 와도 카드 규칙은 그대로 두고 배정만 하면 된다.</p><p>주의: 여기서 '역할'은 직무 단위라는 일반적인 뜻이다. 7번 스텝에서 나오는 AWS의 'IAM 역할(role)'과는 다른 개념이다.</p><aside class="tv-callout" data-kind="insight"><b>핵심</b> 그림 왼쪽 위 숫자는 화면 속 예시를 센 값이다. 3명이 정책 1개(역할에 붙은 것)를 공유한다. '장기 액세스 키' 3개는 7번 스텝에서 다룬다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>직원 D가 새로 와서 청소 업무를 맡는다. RBAC에서 할 일은?</p><ol type="A"><li>D에게 청소용 정책을 새로 써서 붙인다</li><li>D를 '청소 담당' 역할에 배정한다</li><li>청소 담당 역할의 정책을 D에 맞게 고친다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. D를 '청소 담당' 역할에 배정한다</b></p><ul><li>A: 그러면 사람마다 정책이 늘어난다. RBAC는 이것을 피하려는 방식이다.</li><li>B: 권한은 역할에 이미 있으니 배정만 하면 된다.</li><li>C: 역할 정책을 고치면 기존 직원 모두에게 영향이 간다.</li></ul><p>권한은 역할에, 사람은 역할에. 사람이 늘어도 정책 수는 그대로다.</p></details></div><div class="tv-key"><p><b>RBAC</b></p><ul><li>권한 → 역할에 붙인다</li><li>사람 → 역할에 배정한다</li><li>비유: 직무별 키카드</li></ul></div><p class="tv-see"><a href="#cloud-3-2-4">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-5"><h2><span class="tv-badge" data-chapter="problem">문제</span> 5. 예측: 자격증명이 유출되면 피해가 넓은 쪽은?</h2><p>일반화된 예시다(특정 회사·사건·수치 없음). 편의상 담당자 한 명에게 '모든 서비스의 모든 작업'을 허용했다. <span class='term'>와일드카드(*)</span> 권한, 호텔로 치면 <b>마스터키</b>다. 다른 직원은 Books 테이블만 열 수 있다.</p><p>두 사람의 자격증명(로그인 정보·액세스 키처럼 본인임을 증명하는 정보)이 같은 방식으로 유출됐다. 피해를 입을 수 있는 리소스가 더 넓은 쪽은 누구일까?</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 힌트: 유출된 열쇠로 열 수 있는 문은 그 열쇠가 원래 열던 문과 같다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>자격증명이 유출됐을 때 피해 범위가 더 넓은 쪽은?</p><ol type="A"><li>직원 B(* 마스터키)</li><li>직원 C(Books만)</li><li>둘이 같다</li></ol><details><summary>정답과 해설</summary><p><b>정답: A. 직원 B(* 마스터키)</b></p><ul><li>A: 유출된 열쇠로 열리는 문은 원래 그 열쇠가 열던 문과 같다.</li><li>B: C의 권한은 Books 테이블 하나에 닿는다.</li><li>C: 피해 범위는 그 계정에 부여된 권한 범위가 정한다.</li></ul><p>Azure 문서는 역할과 범위를 제한하면 계정이 침해됐을 때 노출되는 리소스가 줄어든다고 설명한다. GCP 문서는 모든 서비스에 걸친 넓은 basic role(Owner/Editor/Viewer 등)을 프로덕션에서 피하라고 한다.</p><div class="tv-key"><p><b>정답: 마스터키(B) 쪽</b></p><ul><li>피해 범위 = 그 권한이 닿는 범위</li><li>Azure: 역할·범위를 제한하면 노출 감소</li><li>GCP: basic role은 프로덕션에서 지양</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-2-5">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-6"><h2><span class="tv-badge" data-chapter="solution">해결</span> 6. 예측: 마스터키를 '필요한 방만 여는 카드'로 바꾸려면?</h2><p>넓은 권한일수록 유출 피해도 넓다. AWS의 <code>"Action": "*"</code>를 직접 경고하는 공식 문구는 이번 조사에서 찾지 못했다(정보 부족). 하지만 AWS·GCP·Azure 모두 권한을 좁히라고 권고한다.</p><p>해법은 <span class='term'>최소권한</span>(least privilege)이다. 일에 필요한 권한만, 특정 대상에, 필요하면 특정 조건에서 준다. 그렇다면 B의 <code>*</code> 정책에서 어느 칸을 좁혀야 할까?</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 비유: 청소 담당 카드는 객실 층만 열고 금고실은 열지 않는다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>B의 정책(Allow · * · *)을 최소권한으로 고치려면?</p><ol type="A"><li>Effect를 Deny로 바꾼다</li><li>Action과 Resource를 필요한 것만 남긴다(필요하면 Condition 추가)</li><li>사용자 이름을 바꾼다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. Action과 Resource를 필요한 것만 남긴다(필요하면 Condition 추가)</b></p><ul><li>A: 그러면 필요한 일까지 막힌다. 끄는 것이 아니라 좁히는 것이다.</li><li>B: 동작과 대상을 좁히고, 조건으로 더 제한할 수 있다.</li><li>C: 문제는 '누구'가 아니라 '무엇을 허용하는가'다.</li></ul><p>AWS 문서는 Condition(조건)의 예로 TLS로 들어온 요청만 허용하는 방식을 든다.</p><div class="tv-key"><p><b>정답: Action · Resource (+Condition)</b></p><ul><li>Action: * → 필요한 동작만</li><li>Resource: * → 필요한 대상만</li><li>필요하면 Condition(예: TLS 요청만)</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-2-6">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-7"><h2><span class="tv-badge" data-chapter="solution">해결</span> 7. 영구 열쇠 대신 일회용 카드: 임시 자격증명</h2><p>또 하나의 원칙: 오래 쓰는 열쇠(<span class='term'>장기 액세스 키</span>)보다 <span class='term'>임시 자격증명</span>을 우선한다.</p><p>여기서 '역할'은 AWS의 <span class='term'>IAM 역할</span>(role)이다. 사람이나 프로그램이 맡으면(assume) 일정 시간만 쓸 수 있는 임시 자격증명을 받는 신원이다. 4번 스텝의 '직무 역할'과 이름은 같지만 다른 개념이다.</p><p>AWS는 사람에게는 IAM 역할을 맡아 임시 자격증명을 쓰게 하고, 서버·함수 같은 워크로드에도 역할의 임시 자격증명을 쓰라고 권고한다. 장기 키는 가능하면 임시 자격증명으로 대체한다. GCP도 대안이 있으면 서비스 계정 키를 쓰지 말라고 한다. 비유: 체크아웃하면 자동으로 무효가 되는 <b>일회용 카드</b>.</p><div class="tv-quiz"><p><b>예측 문제 · </b>AWS 권고에 맞는 것은?</p><ol type="A"><li>서버에 장기 액세스 키를 넣어 둔다</li><li>사람·서버 모두 IAM 역할의 임시 자격증명을 쓰고, 장기 키는 예외로 둔다</li><li>장기 키를 팀이 함께 쓴다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 사람·서버 모두 IAM 역할의 임시 자격증명을 쓰고, 장기 키는 예외로 둔다</b></p><ul><li>A: AWS는 워크로드에도 IAM 역할의 임시 자격증명을 쓰라고 권고한다.</li><li>B: 임시 자격증명이 기본, 장기 키는 예외다.</li><li>C: 장기 키는 가능하면 임시 자격증명으로 대체하라는 것이 AWS 권고다.</li></ul><p>역할에는 두 가지 정책이 필요하다: 누가 이 역할을 맡을 수 있나(trust policy), 역할이 무엇을 할 수 있나(권한 정책).</p></details></div><div class="tv-key"><p><b>임시 자격증명</b></p><ul><li>사람·워크로드 모두 역할로</li><li>장기 액세스 키는 예외로</li><li>비유: 체크아웃하면 무효인 카드</li></ul></div><p class="tv-see"><a href="#cloud-3-2-7">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-8"><h2><span class="tv-badge" data-chapter="technique">기법</span> 8. 예측: 정책이 겹치면 누가 이길까?</h2><p>같은 요청(버킷 읽기)을 세 상황에서 보낸다. (A) 적용되는 정책이 하나도 없다. (B) Allow 정책만 하나 있다. (C) Allow 정책과 Deny 정책이 <b>동시에</b> 적용된다.</p><p>C의 두 정책은 앞뒤 순서 없이 함께 평가된다. 그림에서 둘 다 '정책 평가'에 동시에 들어가는 이유다.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 비유: '이 층 출입 가능' 카드를 가졌는데, 보안실이 특정 방에 '출입 금지'를 걸어 두었다면?</aside><div class="tv-quiz"><p><b>예측 문제 · </b>C처럼 같은 요청에 Allow 정책과 Deny 정책이 동시에 적용되면?</p><ol type="A"><li>허용: Allow가 먼저 확인되니까</li><li>거부: 명시적 Deny는 Allow를 덮어쓴다</li><li>나중에 만든 정책을 따른다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 거부: 명시적 Deny는 Allow를 덮어쓴다</b></p><ul><li>A: 평가 결과는 확인 순서로 정해지지 않는다.</li><li>B: Deny가 하나라도 있으면 최종 거부다.</li><li>C: 만든 순서와 상관없다.</li></ul><p>AWS 3원칙: ① 기본은 암묵적 거부 ② 허용하려면 명시적 Allow ③ 명시적 Deny는 Allow를 덮어쓴다. AWS는 요청에 적용되는 모든 정책에서 Deny부터 찾고, 하나라도 있으면 최종 거부한다. 그래서 A 거부, B 허용, C 거부.</p><div class="tv-key"><p><b>정답: A 거부 · B 허용 · C 거부</b></p><ul><li>① 기본은 암묵적 거부</li><li>② 허용하려면 명시적 Allow</li><li>③ Deny가 하나라도 있으면 거부</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-2-8">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-9"><h2><span class="tv-badge" data-chapter="technique">기법</span> 9. 실전: 정책 JSON을 읽고 판정하기</h2><p>실제 정책은 JSON 문서다. 아래는 이해를 돕기 위해 만든 <b>예시 정책</b>이다. 형식은 AWS 정책 요소(Effect·Action·Resource)를 따르고, 버킷 이름은 가상이며 Version 등 일부 요소는 생략했다. <code>s3:GetObject</code>는 파일 읽기, <code>s3:PutObject</code>는 파일 올리기 동작이다.</p><p><pre><code>{
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::example-bucket/*" },
+    { "Effect": "Deny", "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::example-bucket/secret/*" }
+  ]
+}</code></pre></p><aside class="tv-callout" data-kind="tip"><b>팁</b> 읽는 순서: ① 요청의 Action·Resource에 맞는 문장을 모두 찾는다 ② Deny가 하나라도 있으면 거부 ③ 없고 Allow가 있으면 허용 ④ 둘 다 없으면 기본 거부.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>이 정책을 가진 사용자가 secret/plan.txt를 읽으면?</p><ol type="A"><li>허용: Statement 1이 버킷 전체 읽기를 허용하니까</li><li>거부: Statement 2의 명시적 Deny가 적용되니까</li><li>문장 순서에 따라 다르다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 거부: Statement 2의 명시적 Deny가 적용되니까</b></p><ul><li>A: Allow가 있어도 같은 요청에 Deny가 적용되면 Deny가 이긴다.</li><li>B: secret/ 경로에는 Deny가 걸려 있어 Allow를 덮어쓴다.</li><li>C: 문장 순서와 상관없이 Deny가 하나라도 있으면 거부다.</li></ul><p>앞 스텝의 원칙을 실제 문서에 적용한 것이다.</p><div class="tv-key"><p><b>판정</b></p><ul><li>public/ 읽기 → 허용(Statement 1)</li><li>secret/ 읽기 → 거부(Statement 2 Deny)</li><li>업로드 → 거부(허용 규칙 없음)</li></ul></div></details></div><div class="tv-review"><h3>더 풀어 보기</h3><div class="tv-quiz"><p><b>문제 · </b>public/notice.txt를 읽으면?</p><ol type="A"><li>허용</li><li>거부</li><li>판단할 수 없다</li></ol><details><summary>정답과 해설</summary><p><b>정답: A. 허용</b></p><ul><li>A: Statement 1이 허용하고, 이 경로에는 Deny가 없다.</li><li>B: public/에는 Deny가 걸려 있지 않다.</li><li>C: 맞는 문장(Statement 1)이 있으니 판단할 수 있다.</li></ul></details></div><div class="tv-quiz"><p><b>문제 · </b>같은 사용자가 public/에 파일을 올리면(s3:PutObject)?</p><ol type="A"><li>허용: 버킷 전체(*)가 대상이니까</li><li>거부: 올리기를 허용하는 문장이 없으니까</li><li>Statement 2 때문에 거부</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 거부: 올리기를 허용하는 문장이 없으니까</b></p><ul><li>A: Resource는 넓지만 허용된 Action은 읽기(GetObject)뿐이다.</li><li>B: 허용 규칙이 없으면 암묵적 거부다.</li><li>C: Statement 2는 secret/ 읽기에만 적용된다. 이 경우는 기본 거부다.</li></ul></details></div></div><p class="tv-see"><a href="#cloud-3-2-9">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-10"><h2><span class="tv-badge" data-chapter="tradeoff">트레이드오프</span> 10. 너무 좁히면: 최소권한의 비용</h2><p>최소권한에도 비용이 있다. 너무 좁히면 일에 필요한 요청까지 막히고, 정책 수가 늘어 관리가 어려워진다. AWS 문서는 처음엔 넓게 시작해 점차 줄여 가도 된다고 하며, IAM Access Analyzer로 실제 사용 기록을 바탕으로 정책을 만들고 안 쓰는 권한을 정기적으로 지우라고 권고한다.</p><p>또 <code>Resource: "*"</code>가 항상 잘못은 아니다. 일부 서비스는 대상을 하나씩 지정할 수 없어서 AWS 문서도 그 경우를 인정한다. '와일드카드 무조건 금지'로 외우지 말자.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 오른쪽 위 '과하게 좁히기'를 켜 보자. 일에 필요한 요청까지 막힌다. 정책 수(2 → 6개)는 화면 속 예시값이다.</aside><div class="tv-key"><p><b>기본 · 균형 (지금: 적당히)</b></p><ul><li>필요한 두 곳만 허용</li><li>넓게 시작 → 점차 축소</li><li>안 쓰는 권한은 정기적으로 제거</li></ul></div><div class="tv-key"><p><b>과하게 좁히기 · 균형 (지금: 과하게 좁힘)</b></p><ul><li>필요한 요청까지 막힘(업무 차단)</li><li>정책 수↑ → 관리 부담↑</li><li>토글을 끄면 균형 상태로</li></ul></div><p class="tv-see"><a href="#cloud-3-2-10">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-11"><h2><span class="tv-badge" data-chapter="insight">통찰</span> 11. 같은 원리, 3사의 다른 이름</h2><p>AWS·GCP·Azure는 같은 원리를 다른 이름으로 구현한다. 구조는 똑같이 '주체 → 권한 묶음 → 리소스'이고 이름만 바뀐다. 오른쪽 위 'GCP 이름', 'Azure 이름'을 켜 보자.</p><p>AWS: 정책(JSON)을 주체나 리소스에 붙인다(attach). GCP: 역할(permission 묶음)을 allow policy 안의 binding으로 주체에 연결하고, 조직 > 폴더 > 프로젝트 > 리소스로 상속된다. Azure: role assignment = 주체 + role definition + scope(범위)이고, 권한은 할당의 합산이며 deny assignment는 할당과 무관하게 막는다.</p><p>명시적 거부는 AWS에서 Effect: Deny(항상 우선), Azure에서 deny assignment다(대부분 Azure가 생성·관리). GCP의 거부 정책은 이번 조사에서 확인하지 못했다(정보 부족).</p><aside class="tv-callout" data-kind="insight"><b>핵심</b> 이름이 달라도 '기본 거부 → 필요한 것만 허용 → 거부가 이긴다'는 질문 순서는 같다. 단, 상세 평가 순서는 AWS 기준으로만 확인했다.</aside><div class="tv-key"><p><b>기본 · AWS</b></p><ul><li>주체: principal(user/role)</li><li>부여: policy를 attach</li><li>범위: 계정 · Organizations(SCP)</li></ul></div><div class="tv-key"><p><b>GCP 이름 · GCP</b></p><ul><li>역할: basic / predefined / custom</li><li>부여: allow policy 안의 binding</li><li>범위: Org &gt; Folder &gt; Project &gt; Resource</li></ul></div><div class="tv-key"><p><b>Azure 이름 · Azure</b></p><ul><li>부여: role assignment</li><li>= principal + role definition + scope</li><li>범위: MG &gt; 구독 &gt; RG &gt; 리소스</li></ul></div><p class="tv-see"><a href="#cloud-3-2-11">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-2-text-12"><h2><span class="tv-badge" data-chapter="recap">정리</span> 12. Recap: 열쇠는 좁게, 역할로, 임시로. 겹치면 Deny가 이긴다</h2><p>3.1에서 버킷을 연 것은 '누구나 읽기'를 허용한 정책이었다. 그 허용을 지우고 필요한 역할에만 Allow를 주면, 바깥의 요청은 허용 규칙이 없으니 기본 거부로 막힌다.</p><ul><li>IAM은 '누가·무엇에·무엇을 할 수 있는가'를 정하는 체계이며, 3.1에서 고객 몫으로 남은 '누가 접근할 수 있는가'를 실제로 설정하는 도구다.</li><li>기본은 거부다. 명시적 Allow가 있어야 통과한다.</li><li>RBAC는 권한을 역할에 붙이고 사람을 역할에 배정한다. 최소권한은 필요한 Action·Resource·Condition만 준다.</li><li>사람과 워크로드는 임시 자격증명(역할)을 우선하고, 장기 액세스 키는 예외로 둔다.</li><li>정책이 겹치면 명시적 Deny가 Allow를 이긴다. AWS/GCP/Azure는 같은 원리의 다른 이름이다.</li></ul><p><b>비유가 깨지는 곳</b>: 키카드는 '어느 문'만 정하지만, 실제 정책은 같은 대상이라도 동작(읽기·쓰기·삭제)까지 나눈다. 또 Deny는 카드를 찍는 순서와 상관없이, 하나라도 있으면 이긴다.</p><aside class="tv-callout" data-kind="next"><b>다음</b> 다음은 3.3 VPC·서브넷·보안그룹(준비 중).</aside><div class="tv-key"><p><b>한 줄 요약</b></p><ul><li>기본 거부 → 필요한 것만 허용</li><li>권한은 역할에, 열쇠는 임시로</li><li>겹치면 명시적 Deny가 이긴다</li></ul></div><div class="tv-review"><h3>더 풀어 보기</h3><div class="tv-quiz"><p><b>문제 · </b>정책이 겹칠 때 맞는 것은?</p><ol type="A"><li>Allow가 우선한다</li><li>Deny가 하나라도 있으면 거부다</li><li>가장 최근 정책을 따른다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. Deny가 하나라도 있으면 거부다</b></p><ul><li>A: 명시적 Deny가 Allow를 덮어쓴다.</li><li>B: AWS 원칙 ③이다.</li><li>C: 만든 시점과 상관없다.</li></ul></details></div><div class="tv-quiz"><p><b>문제 · </b>(3.1 복습) PaaS에서 내 앱 코드의 보안 구멍은 누구 몫?</p><ol type="A"><li>업체</li><li>고객</li><li>둘 다 아니다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 고객</b></p><ul><li>A: 업체는 실행 환경을 관리할 뿐, 내가 짠 코드는 관리하지 않는다.</li><li>B: 코드는 PaaS에서도 고객 몫이다.</li><li>C: 코드는 고객 층(애플리케이션)에 있다.</li></ul></details></div></div><p class="tv-see"><a href="#cloud-3-2-12">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-box"><h2>용어 풀이</h2><dl><dt>IAM</dt><dd>Identity and Access Management. 누가 무엇에 접근할 수 있는지 관리하는 체계</dd><dt>principal</dt><dd>요청을 보내는 주체(인증된 사람 또는 애플리케이션)</dd><dt>인증</dt><dd>요청자가 누구인지 확인하는 것(호텔 프런트의 신분 확인)</dd><dt>인가</dt><dd>확인된 요청자가 무엇을 할 수 있는지 정하는 것(키카드로 열리는 문)</dd><dt>정책(policy)</dt><dd>허용·거부 규칙을 적은 문서(대개 JSON)</dd><dt>Effect</dt><dd>그 규칙이 허용(Allow)인지 거부(Deny)인지</dd><dt>Action</dt><dd>규칙이 다루는 동작(읽기, 쓰기 등)</dd><dt>Resource</dt><dd>규칙이 적용되는 대상(버킷, 테이블 등)</dd><dt>암묵적 거부</dt><dd>허용 규칙이 없어서 기본으로 거부되는 것</dd><dt>명시적 Deny</dt><dd>정책에 거부를 직접 적은 것. Allow보다 우선</dd><dt>RBAC</dt><dd>권한은 역할에 붙이고, 사람은 역할에 배정하는 방식</dd><dt>최소권한</dt><dd>일에 필요한 권한만 주는 원칙</dd><dt>임시 자격증명</dt><dd>일정 시간 뒤 만료되는 접근 증명(장기 액세스 키의 대안)</dd><dt>와일드카드(*)</dt><dd>'전부'를 뜻하는 기호. 권한에 쓰면 범위가 넓어진다</dd><dt>직무 역할(RBAC)</dt><dd>권한을 붙여 두고 사람을 배정하는 단위(예: 청소 담당)</dd><dt>IAM 역할(AWS role)</dt><dd>맡으면(assume) 임시 자격증명을 받는 AWS 신원</dd><dt>자격증명</dt><dd>본인임을 증명하는 정보(비밀번호, 액세스 키 등)</dd><dt>DynamoDB</dt><dd>AWS의 데이터베이스 서비스</dd><dt>root user</dt><dd>AWS 계정을 만들 때 생기는, 전체 권한을 가진 계정</dd></dl></section><section class="tv-box"><h2>출처</h2><ul class="tv-src"><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_access-management.html" rel="noopener">AWS IAM: 접근 관리 개요</a> — 조회 2026-12-12</li><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html" rel="noopener">AWS IAM: 정책 요소 참조</a> — 조회 2026-12-12</li><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html" rel="noopener">AWS IAM: Resource 요소</a> — 조회 2026-12-12</li><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html" rel="noopener">AWS IAM 보안 모범 사례</a> — 조회 2026-12-12</li><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" rel="noopener">AWS IAM: 정책 평가 논리</a> — 조회 2026-12-12</li><li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html" rel="noopener">AWS IAM: Deny와 Allow 판정</a> — 조회 2026-12-12</li><li><a href="https://csrc.nist.gov/projects/role-based-access-control" rel="noopener">NIST: Role Based Access Control</a> — 조회 2026-12-12</li><li><a href="https://docs.cloud.google.com/iam/docs/overview" rel="noopener">Google Cloud IAM 개요</a> — 조회 2026-12-12</li><li><a href="https://docs.cloud.google.com/iam/docs/roles-overview" rel="noopener">Google Cloud IAM 역할 개요</a> — 조회 2026-12-12</li><li><a href="https://docs.cloud.google.com/iam/docs/using-iam-securely" rel="noopener">Google Cloud: IAM을 안전하게 사용하기</a> — 조회 2026-12-12</li><li><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/overview" rel="noopener">Azure RBAC 개요</a> — 조회 2026-12-12</li><li><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices" rel="noopener">Azure RBAC 모범 사례</a> — 조회 2026-12-12</li><li><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/deny-assignments" rel="noopener">Azure deny assignments</a> — 조회 2026-12-12</li></ul></section><nav class="tv-pn"><a href="/lessons/cloud/3-1-shared-responsibility/">← 이전: 3.1 IaaS/PaaS/SaaS·책임 공유</a></nav></article>
+<!--TEXT:END-->
+  <div class="body">
+    <aside class="nav" id="nav">
+      <h3>커리큘럼</h3>
+      <div id="tree"></div>
+      <div class="prog"><div class="prog-top"><span>진도</span><span id="progTxt"></span></div><div class="prog-bar"><i id="progBar"></i></div></div>
+    </aside>
+    <main class="center">
+      <div class="lhead"><h1 id="lTitle"></h1><p class="summary" id="lSummary"></p><div class="chips" id="lChips"></div></div>
+      <div class="stage" id="stage">
+        <svg class="stage-svg" id="svg" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="metrics" id="metrics"></div>
+        <div class="tools"><div class="row"><button class="btn" id="replayBtn">↻ 다시 보기</button><button class="btn" id="pauseBtn">❚❚ 일시정지</button></div><div class="controls" id="controls"></div></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <nav class="timeline" id="timeline"></nav>
+    </main>
+    <aside class="guide">
+      <div class="guide-scroll" id="guideScroll">
+        <section class="card" id="guideCard" aria-live="polite"></section>
+        <section class="card goals" id="goals"></section>
+        <section class="card goals" id="glossary"></section>
+      </div>
+      <div class="navbtns"><button class="btn" id="prevBtn">← 뒤로</button><button class="btn primary next" id="nextBtn">다음</button></div>
+    </aside>
+  </div>
+</div>
+<script>
+const THEME = {
+  paper:"#f4ebe0", sheet:"#f9f2e8", card:"#f8f0e6", stage:"#faf3e9", line:"#ddd3c5", lineStrong:"#c6bbac",
+  ink:"#1d1b18", ink2:"#34302b", muted:"#6f6961", accent:"#cfe3b2", accent2:"#b2d491",
+  good:"#4caf50", warn:"#e8a33a", bad:"#e5534b",
+  nodes:{
+    blue:{top:["#dfebf9","#cde0f5"],side:["#bcd3ef","#a9c5e8"]},
+    orange:{top:["#fee6cc","#fcd4ad"],side:["#f9c697","#f3b47f"]},
+    green:{top:["#e2f2d7","#d1e9c2"],side:["#c3e1b2","#b3d79f"]},
+    yellow:{top:["#fff3d6","#fee7b8"],side:["#fcdb9c","#f6cd82"]},
+    purple:{top:["#f2eaf9","#e6dbf4"],side:["#d9cbef","#cbbae6"]},
+    gray:{top:["#f3f0ea","#e8e3da"],side:["#d6cfc4","#c9c1b4"]}
+  },
+  chapters:{setup:"#f6e6c9",problem:"#f8d5cf",solution:"#cfe3b2",technique:"#d6e5f6",tradeoff:"#fbe5bd",insight:"#e7ddf5",recap:"#1d1b18"},
+  packets:{req:"#f3b47f",res:"#9fd28f",heavy:"#e8834d",slow:"#efb041",write:"#5d5466",ping:"#ffffff",msg:"#efb041",poison:"#e5534b"},
+  tags:{paper:["#fffaf2","#1d1b18"],red:["#f8d5cf","#9b2c24"],green:["#dcefc9","#2f6b22"],amber:["#fbe5bd","#8a5a0b"],violet:["#e7ddf5","#55388a"],gray:["#ece6dd","#6f6961"]}
+};
+
+const LESSON = {
+ "id": "cloud-3-2",
+ "title": "IAM 원리: 최소권한·역할·정책 평가",
+ "summary": "3.1에서 '열쇠는 고객 몫'이라고 했다. 이번엔 그 열쇠(권한)를 누구에게, 얼마나, 어떻게 나눠 주는지를 호텔 키카드에 빗대어 요청이 통과하고 막히는 모습으로 확인한다.",
+ "minutes": 40,
+ "level": "beginner",
+ "sources": [
+  {
+   "label": "AWS IAM: 접근 관리 개요",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_access-management.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "AWS IAM: 정책 요소 참조",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "AWS IAM: Resource 요소",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "AWS IAM 보안 모범 사례",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "AWS IAM: 정책 평가 논리",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "AWS IAM: Deny와 Allow 판정",
+   "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "NIST: Role Based Access Control",
+   "url": "https://csrc.nist.gov/projects/role-based-access-control",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Google Cloud IAM 개요",
+   "url": "https://docs.cloud.google.com/iam/docs/overview",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Google Cloud IAM 역할 개요",
+   "url": "https://docs.cloud.google.com/iam/docs/roles-overview",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Google Cloud: IAM을 안전하게 사용하기",
+   "url": "https://docs.cloud.google.com/iam/docs/using-iam-securely",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Azure RBAC 개요",
+   "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Azure RBAC 모범 사례",
+   "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices",
+   "note": "조회 2026-12-12"
+  },
+  {
+   "label": "Azure deny assignments",
+   "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/deny-assignments",
+   "note": "조회 2026-12-12"
+  }
+ ],
+ "prev": {
+  "title": "3.1 IaaS/PaaS/SaaS·책임 공유",
+  "href": "/lessons/cloud/3-1-shared-responsibility/#cloud-3-1-10"
+ },
+ "course": {
+  "title": "전 과정 커리큘럼",
+  "chapters": [
+   {
+    "id": "ch3",
+    "num": "3",
+    "title": "클라우드",
+    "lessons": [
+     {
+      "id": "cloud-3-1",
+      "title": "3.1 IaaS/PaaS/SaaS·책임 공유 모델",
+      "href": "/lessons/cloud/3-1-shared-responsibility/#cloud-3-1-1"
+     },
+     {
+      "id": "cloud-3-2",
+      "title": "3.2 IAM 원리"
+     },
+     {
+      "id": "cloud-3-3",
+      "title": "3.3 VPC·서브넷·보안그룹"
+     },
+     {
+      "id": "cloud-3-4",
+      "title": "3.4 오브젝트 스토리지 권한 실수"
+     },
+     {
+      "id": "cloud-3-5",
+      "title": "3.5 서버리스 보안 모델"
+     },
+     {
+      "id": "cloud-3-6",
+      "title": "3.6 Docker"
+     },
+     {
+      "id": "cloud-3-7",
+      "title": "3.7 Kubernetes"
+     },
+     {
+      "id": "cloud-3-8",
+      "title": "3.8 클라우드 네이티브 CI/CD"
+     },
+     {
+      "id": "cloud-3-9",
+      "title": "3.9 로깅·모니터링·SIEM"
+     },
+     {
+      "id": "cloud-3-10",
+      "title": "3.10 멀티·하이브리드 클라우드"
+     },
+     {
+      "id": "cloud-3-11",
+      "title": "3.11 비용과 보안 트레이드오프"
+     },
+     {
+      "id": "cloud-3-12",
+      "title": "3.12 침해사고 사례 분석"
+     },
+     {
+      "id": "cloud-3-13",
+      "title": "3.13 3사 보안 인증서 로드맵"
+     }
+    ]
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "key": "reach",
+   "label": "접근 가능 리소스",
+   "unit": "개",
+   "good": 1,
+   "bad": 3
+  },
+  {
+   "key": "pol",
+   "label": "관리할 정책",
+   "unit": "개",
+   "good": 2,
+   "bad": 5
+  },
+  {
+   "key": "keys",
+   "label": "장기 액세스 키",
+   "unit": "개",
+   "good": 0,
+   "bad": 1
+  }
+ ],
+ "legend": [
+  {
+   "kind": "req",
+   "label": "요청"
+  },
+  {
+   "kind": "res",
+   "label": "응답"
+  },
+  {
+   "kind": "poison",
+   "label": "유출된 자격증명으로 한 요청"
+  }
+ ],
+ "glossary": [
+  {
+   "term": "IAM",
+   "def": "Identity and Access Management. 누가 무엇에 접근할 수 있는지 관리하는 체계"
+  },
+  {
+   "term": "principal",
+   "def": "요청을 보내는 주체(인증된 사람 또는 애플리케이션)"
+  },
+  {
+   "term": "인증",
+   "def": "요청자가 누구인지 확인하는 것(호텔 프런트의 신분 확인)"
+  },
+  {
+   "term": "인가",
+   "def": "확인된 요청자가 무엇을 할 수 있는지 정하는 것(키카드로 열리는 문)"
+  },
+  {
+   "term": "정책(policy)",
+   "def": "허용·거부 규칙을 적은 문서(대개 JSON)"
+  },
+  {
+   "term": "Effect",
+   "def": "그 규칙이 허용(Allow)인지 거부(Deny)인지"
+  },
+  {
+   "term": "Action",
+   "def": "규칙이 다루는 동작(읽기, 쓰기 등)"
+  },
+  {
+   "term": "Resource",
+   "def": "규칙이 적용되는 대상(버킷, 테이블 등)"
+  },
+  {
+   "term": "암묵적 거부",
+   "def": "허용 규칙이 없어서 기본으로 거부되는 것"
+  },
+  {
+   "term": "명시적 Deny",
+   "def": "정책에 거부를 직접 적은 것. Allow보다 우선"
+  },
+  {
+   "term": "RBAC",
+   "def": "권한은 역할에 붙이고, 사람은 역할에 배정하는 방식"
+  },
+  {
+   "term": "최소권한",
+   "def": "일에 필요한 권한만 주는 원칙"
+  },
+  {
+   "term": "임시 자격증명",
+   "def": "일정 시간 뒤 만료되는 접근 증명(장기 액세스 키의 대안)"
+  },
+  {
+   "term": "와일드카드(*)",
+   "def": "'전부'를 뜻하는 기호. 권한에 쓰면 범위가 넓어진다"
+  },
+  {
+   "term": "직무 역할(RBAC)",
+   "def": "권한을 붙여 두고 사람을 배정하는 단위(예: 청소 담당)"
+  },
+  {
+   "term": "IAM 역할(AWS role)",
+   "def": "맡으면(assume) 임시 자격증명을 받는 AWS 신원"
+  },
+  {
+   "term": "자격증명",
+   "def": "본인임을 증명하는 정보(비밀번호, 액세스 키 등)"
+  },
+  {
+   "term": "DynamoDB",
+   "def": "AWS의 데이터베이스 서비스"
+  },
+  {
+   "term": "root user",
+   "def": "AWS 계정을 만들 때 생기는, 전체 권한을 가진 계정"
+  }
+ ],
+ "goals": [
+  {
+   "text": "인증과 인가를 구분하고 '기본은 거부'를 설명한다",
+   "step": 1
+  },
+  {
+   "text": "정책이 Action·Resource로 허용 범위를 좁히는 방식을 읽는다",
+   "step": 2
+  },
+  {
+   "text": "RBAC로 사람이 늘어도 권한을 관리하는 법을 안다",
+   "step": 3
+  },
+  {
+   "text": "최소권한과 임시 자격증명을 우선하는 이유를 설명한다",
+   "step": 6,
+   "steps": [
+    5,
+    6
+   ]
+  },
+  {
+   "text": "정책 없음 / Allow만 / Allow+Deny의 결과를 판정한다",
+   "step": 8,
+   "steps": [
+    7,
+    8
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "short": "3.1에서",
+   "chapter": "setup",
+   "title": "3.1에서 이어서: 열쇠를 나눠 주는 체계 = IAM",
+   "body": [
+    "3.1의 결론: 어떤 클라우드 모델을 써도 데이터와 '누가 접근할 수 있는가'는 끝까지 고객 몫이다. 호텔로 치면 <b>내 짐과 방 열쇠는 내가 챙긴다</b>. 3.1의 사고도 보관함(버킷)이 '누구나 읽기'로 열려 있던 것이었다.",
+    "남은 질문은 이것이다. 그 열쇠(권한)를 <b>누구에게, 얼마나, 어떻게</b> 나눠 줄까? 이 질문에 답하는 체계가 <span class='term'>IAM</span>(Identity and Access Management, 자격증명·접근관리)이다.",
+    "비유: IAM은 <b>호텔 키카드 시스템</b>이다. 프런트에서 신분을 확인하고(<span class='term'>인증</span>), 카드로 열 수 있는 문만 열린다(<span class='term'>인가</span>).",
+    "참고로 3.1의 버킷은 정책에 '누구나 읽기'를 <b>직접 허용</b>해 둔 상태였다. 이번 레슨에서는 허용을 어떻게 좁히는지 배운다. 예시는 AWS 기준이다(GCP·Azure는 11번 스텝에서 비교)."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "먼저 아래 '지난 레슨 복습' 3문제로 3.1을 떠올리고 시작하자. 이번 레슨의 예측 문제도 가이드 카드에서 푼다."
+   },
+   "changes": [
+    "+ 사용자 · 키카드 리더(IAM) · 데이터 버킷"
+   ],
+   "metrics": {
+    "reach": null,
+    "pol": 0,
+    "keys": 1
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "사용자"
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "키카드 리더",
+       "IAM"
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": 0,
+      "y": 7,
+      "label": "데이터 버킷",
+      "tags": [
+       {
+        "text": "3.1의 그 버킷",
+        "tone": "amber"
+       }
+      ]
+     },
+     "pn": {
+      "type": "panel",
+      "title": "3.1 → 3.2",
+      "lines": [
+       "3.1: 열쇠는 고객 몫",
+       "3.2: 누구에게, 얼마나, 어떻게?",
+       "비유: 호텔 키카드 시스템"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "b": {
+      "from": "card",
+      "to": "bucket",
+      "pts": [
+       "card",
+       "bucket"
+      ]
+     }
+    },
+    "flows": []
+   },
+   "review": [
+    {
+     "q": "IaaS에서 운영체제 업데이트(패치)는 누구 몫이었나?",
+     "options": [
+      {
+       "text": "고객",
+       "why": "IaaS 고객은 OS부터 직접 올리고 관리한다.",
+       "correct": true
+      },
+      {
+       "text": "업체",
+       "why": "PaaS부터 업체 몫이다."
+      },
+      {
+       "text": "업체가 하고 고객은 승인만",
+       "why": "IaaS에서는 OS 층 전체가 고객 몫이다."
+      }
+     ]
+    },
+    {
+     "q": "SaaS에서도 고객에게 남는 것은?",
+     "options": [
+      {
+       "text": "아무것도 없다",
+       "why": "책임이 0이 되는 모델은 없다."
+      },
+      {
+       "text": "데이터와 '누가 접근할 수 있나'",
+       "why": "그래서 이번 레슨(IAM)이 필요하다.",
+       "correct": true
+      },
+      {
+       "text": "서버 관리",
+       "why": "서버는 IaaS부터 업체 몫이다."
+      }
+     ]
+    },
+    {
+     "q": "3.1의 버킷 공개 사고는 누구 책임이었나?",
+     "options": [
+      {
+       "text": "업체",
+       "why": "스토리지 장비는 업체 몫이지만 접근 정책은 아니다."
+      },
+      {
+       "text": "고객",
+       "why": "접근 정책을 '누구나 읽기'로 연 것은 고객이다.",
+       "correct": true
+      },
+      {
+       "text": "둘 다 아니다",
+       "why": "책임 공유 모델에서 접근 정책의 주인은 고객이다."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "short": "기본 거부",
+   "chapter": "problem",
+   "title": "예측: 정책이 하나도 없는 사용자의 요청은?",
+   "body": [
+    "새로 만든 사용자에게 아직 아무 정책(허용 규칙)도 붙이지 않았다. 신분 확인(인증)은 통과했다. 이 사용자가 버킷을 읽으려 하면 어떻게 될까?",
+    "비유: 프런트에서 신분 확인은 끝났는데, 키카드에 출입 규칙이 하나도 입력되지 않은 상태다."
+   ],
+   "changes": [
+    "~ 사용자: '정책 0개'",
+    "~ 버킷 태그 제거"
+   ],
+   "metrics": {
+    "reach": "?",
+    "pol": 0,
+    "keys": 1
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "사용자"
+      ],
+      "tags": [
+       {
+        "text": "정책 0개",
+        "tone": "gray"
+       }
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "키카드 리더",
+       "IAM"
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": 0,
+      "y": 7,
+      "label": "데이터 버킷"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: 기본 거부?",
+      "lines": [
+       "정책 0개인 사용자가 버킷 읽기",
+       "허용? 거부?",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "b": {
+      "from": "card",
+      "to": "bucket",
+      "pts": [
+       "card",
+       "bucket"
+      ]
+     }
+    },
+    "flows": []
+   },
+   "quiz": {
+    "q": "정책이 하나도 없는 사용자가 버킷을 읽으면?",
+    "options": [
+     {
+      "text": "허용: 신분 확인을 통과했으니까",
+      "why": "신분 확인(인증)은 '누구인지'만 확인한다. 무엇을 할 수 있는지(인가)는 별개다."
+     },
+     {
+      "text": "거부: 허용 규칙이 없으니까",
+      "why": "허용 규칙이 없으면 암묵적 거부(기본 거부)다.",
+      "correct": true
+     },
+     {
+      "text": "읽기는 되고 쓰기만 막힌다",
+      "why": "읽기도 허용 규칙이 있어야 된다. 기본은 모든 요청 거부다."
+     }
+    ],
+    "explain": "AWS 원칙 ①: 모든 요청은 기본적으로 암묵적 거부다(root user만 예외로 전체 권한). AWS 문서에 따르면 IAM 사용자는 권한을 받기 전에는 아무것도 할 수 없다.",
+    "reveal": {
+     "metrics": {
+      "reach": 0
+     },
+     "scene": {
+      "entities": {
+       "user": {
+        "type": "block",
+        "x": 0,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "사용자"
+        ],
+        "tags": [
+         {
+          "text": "정책 0개",
+          "tone": "gray"
+         }
+        ]
+       },
+       "card": {
+        "type": "block",
+        "x": 0,
+        "y": -3,
+        "color": "purple",
+        "glyph": "key",
+        "label": [
+         "키카드 리더",
+         "IAM"
+        ]
+       },
+       "bucket": {
+        "type": "db",
+        "x": 0,
+        "y": 7,
+        "label": "데이터 버킷"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: 거부",
+        "lines": [
+         "허용 규칙이 없으면 암묵적 거부",
+         "AWS 원칙 ①: 모든 요청은 기본 거부",
+         "(root user만 예외로 전체 권한)"
+        ]
+       }
+      },
+      "links": {
+       "a": {
+        "from": "user",
+        "to": "card",
+        "pts": [
+         "user",
+         "card"
+        ]
+       },
+       "b": {
+        "from": "card",
+        "to": "bucket",
+        "pts": [
+         "card",
+         "bucket"
+        ],
+        "style": "cut",
+        "label": "기본 거부",
+        "fail": 1
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         "a",
+         "b"
+        ],
+        "rate": 1.2,
+        "kind": "req"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "short": "정책 허용",
+   "chapter": "solution",
+   "title": "예측: 정책이 허용한 것만 통과할까?",
+   "body": [
+    "허용 규칙이 없으면 기본 거부이므로, <span class='term'>정책</span>으로 명시적으로 허용해야 한다. 정책의 핵심 칸은 셋이다: <span class='term'>Effect</span>(허용/거부), <span class='term'>Action</span>(무슨 동작), <span class='term'>Resource</span>(어느 대상).",
+    "AWS 공식 예시를 요약하면 아래와 같다(계정·리전 등 생략). <code>dynamodb:*</code>는 'DynamoDB(AWS의 데이터베이스 서비스)의 모든 동작'이라는 뜻이다.",
+    "<pre><code>{\n  \"Effect\": \"Allow\",\n  \"Action\": \"dynamodb:*\",\n  \"Resource\": \"…:table/Books\"\n}</code></pre>"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "비유: 키카드에 '3층 301호' 출입 규칙 하나가 입력된 상태다."
+   },
+   "changes": [
+    "~ 사용자: 정책 1개(Allow · dynamodb:* · Books)",
+    "+ Books 테이블 · 다른 테이블",
+    "- 데이터 버킷"
+   ],
+   "metrics": {
+    "reach": "?",
+    "pol": 1,
+    "keys": 1
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "사용자"
+      ],
+      "tags": [
+       {
+        "text": "Allow · dynamodb:* · Books",
+        "tone": "green"
+       }
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "키카드 리더",
+       "IAM"
+      ]
+     },
+     "books": {
+      "type": "db",
+      "x": -4,
+      "y": 7,
+      "label": "Books 테이블"
+     },
+     "orders": {
+      "type": "db",
+      "x": 4,
+      "y": 7,
+      "label": "다른 테이블"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: 어디까지 열릴까?",
+      "lines": [
+       "(a) Books 테이블 읽기 → ?",
+       "(b) 다른 테이블 읽기 → ?",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "k": {
+      "from": "card",
+      "to": "books",
+      "pts": [
+       "card",
+       "books"
+      ]
+     },
+     "o": {
+      "from": "card",
+      "to": "orders",
+      "pts": [
+       "card",
+       "orders"
+      ]
+     }
+    },
+    "flows": []
+   },
+   "quiz": {
+    "q": "이 정책을 가진 사용자가 (a) Books 테이블을 읽으면? (b) 다른 테이블을 읽으면?",
+    "options": [
+     {
+      "text": "(a) 허용 (b) 허용",
+      "why": "Resource가 Books 테이블로 좁혀져 있다."
+     },
+     {
+      "text": "(a) 허용 (b) 거부",
+      "why": "정책이 허용한 Action·Resource 조합만 통과한다.",
+      "correct": true
+     },
+     {
+      "text": "(a) 거부 (b) 거부",
+      "why": "Books에 대한 DynamoDB 동작은 명시적으로 허용됐다."
+     }
+    ],
+    "explain": "허용된 조합 밖의 요청은 다시 기본 거부로 돌아간다. 비유: 301호만 열리는 카드.",
+    "reveal": {
+     "metrics": {
+      "reach": 1
+     },
+     "scene": {
+      "entities": {
+       "user": {
+        "type": "block",
+        "x": 0,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "사용자"
+        ],
+        "tags": [
+         {
+          "text": "Allow · dynamodb:* · Books",
+          "tone": "green"
+         }
+        ]
+       },
+       "card": {
+        "type": "block",
+        "x": 0,
+        "y": -3,
+        "color": "purple",
+        "glyph": "key",
+        "label": [
+         "키카드 리더",
+         "IAM"
+        ]
+       },
+       "books": {
+        "type": "db",
+        "x": -4,
+        "y": 7,
+        "label": "Books 테이블"
+       },
+       "orders": {
+        "type": "db",
+        "x": 4,
+        "y": 7,
+        "label": "다른 테이블"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: (a) 허용 (b) 거부",
+        "lines": [
+         "정책이 허용한 Action·Resource만 통과",
+         "나머지는 다시 기본 거부",
+         "비유: 301호만 열리는 카드"
+        ]
+       }
+      },
+      "links": {
+       "a": {
+        "from": "user",
+        "to": "card",
+        "pts": [
+         "user",
+         "card"
+        ]
+       },
+       "k": {
+        "from": "card",
+        "to": "books",
+        "pts": [
+         "card",
+         "books"
+        ],
+        "label": "허용"
+       },
+       "o": {
+        "from": "card",
+        "to": "orders",
+        "pts": [
+         "card",
+         "orders"
+        ],
+        "style": "cut",
+        "label": "거부",
+        "fail": 1
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         "a",
+         [
+          "k",
+          "o"
+         ]
+        ],
+        "rate": 1.6,
+        "kind": "req"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "short": "역할 RBAC",
+   "chapter": "solution",
+   "title": "사람이 많아지면: 권한은 직무 역할에, 사람은 역할에 배정",
+   "body": [
+    "사용자마다 정책을 따로 붙이면 사람이 늘수록 관리가 어려워진다. <span class='term'>RBAC</span>(Role-Based Access Control, 역할 기반 접근 제어)는 권한을 <b>직무 역할</b>에 붙이고, 사람은 역할에 배정한다(NIST 정의). AWS에서는 그룹에 정책을 붙이면 멤버 모두가 같은 권한을 가진다.",
+    "비유: '청소 담당' 카드, '프런트' 카드처럼 <b>직무별 카드</b>를 만들고 사람을 배정한다. 새 직원이 와도 카드 규칙은 그대로 두고 배정만 하면 된다.",
+    "주의: 여기서 '역할'은 직무 단위라는 일반적인 뜻이다. 7번 스텝에서 나오는 AWS의 'IAM 역할(role)'과는 다른 개념이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "그림 왼쪽 위 숫자는 화면 속 예시를 센 값이다. 3명이 정책 1개(역할에 붙은 것)를 공유한다. '장기 액세스 키' 3개는 7번 스텝에서 다룬다."
+   },
+   "changes": [
+    "+ 직원 2명 추가",
+    "~ 키카드 리더 → 직무 역할 '청소 담당'(정책은 역할에)"
+   ],
+   "metrics": {
+    "reach": 1,
+    "pol": 1,
+    "keys": 3
+   },
+   "scene": {
+    "entities": {
+     "u1": {
+      "type": "block",
+      "x": -6,
+      "y": -13,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 A"
+      ]
+     },
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -13,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 B"
+      ]
+     },
+     "u3": {
+      "type": "block",
+      "x": 6,
+      "y": -13,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 C"
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -4,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "직무 역할",
+       "청소 담당"
+      ],
+      "tags": [
+       {
+        "text": "정책: Allow · Books",
+        "tone": "green"
+       }
+      ]
+     },
+     "books": {
+      "type": "db",
+      "x": -4,
+      "y": 7,
+      "label": "Books 테이블"
+     },
+     "orders": {
+      "type": "db",
+      "x": 4,
+      "y": 7,
+      "label": "다른 테이블"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "RBAC",
+      "lines": [
+       "권한 → 역할에 붙인다",
+       "사람 → 역할에 배정한다",
+       "비유: 직무별 키카드"
+      ]
+     }
+    },
+    "links": {
+     "a1": {
+      "from": "u1",
+      "to": "card",
+      "pts": [
+       "u1",
+       "card"
+      ]
+     },
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "a3": {
+      "from": "u3",
+      "to": "card",
+      "pts": [
+       "u3",
+       "card"
+      ]
+     },
+     "k": {
+      "from": "card",
+      "to": "books",
+      "pts": [
+       "card",
+       "books"
+      ],
+      "label": "허용"
+     },
+     "o": {
+      "from": "card",
+      "to": "orders",
+      "pts": [
+       "card",
+       "orders"
+      ],
+      "style": "cut",
+      "label": "거부",
+      "fail": 1
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       [
+        "a1",
+        "a",
+        "a3"
+       ],
+       [
+        "k",
+        "o"
+       ]
+      ],
+      "rate": 1.8,
+      "kind": "req"
+     }
+    ]
+   },
+   "quiz": {
+    "q": "직원 D가 새로 와서 청소 업무를 맡는다. RBAC에서 할 일은?",
+    "options": [
+     {
+      "text": "D에게 청소용 정책을 새로 써서 붙인다",
+      "why": "그러면 사람마다 정책이 늘어난다. RBAC는 이것을 피하려는 방식이다."
+     },
+     {
+      "text": "D를 '청소 담당' 역할에 배정한다",
+      "why": "권한은 역할에 이미 있으니 배정만 하면 된다.",
+      "correct": true
+     },
+     {
+      "text": "청소 담당 역할의 정책을 D에 맞게 고친다",
+      "why": "역할 정책을 고치면 기존 직원 모두에게 영향이 간다."
+     }
+    ],
+    "explain": "권한은 역할에, 사람은 역할에. 사람이 늘어도 정책 수는 그대로다."
+   }
+  },
+  {
+   "short": "마스터키",
+   "chapter": "problem",
+   "title": "예측: 자격증명이 유출되면 피해가 넓은 쪽은?",
+   "body": [
+    "일반화된 예시다(특정 회사·사건·수치 없음). 편의상 담당자 한 명에게 '모든 서비스의 모든 작업'을 허용했다. <span class='term'>와일드카드(*)</span> 권한, 호텔로 치면 <b>마스터키</b>다. 다른 직원은 Books 테이블만 열 수 있다.",
+    "두 사람의 자격증명(로그인 정보·액세스 키처럼 본인임을 증명하는 정보)이 같은 방식으로 유출됐다. 피해를 입을 수 있는 리소스가 더 넓은 쪽은 누구일까?"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힌트: 유출된 열쇠로 열 수 있는 문은 그 열쇠가 원래 열던 문과 같다."
+   },
+   "changes": [
+    "~ 직원 B: '* 마스터키'",
+    "~ 직원 C: 'Books만'",
+    "+ 데이터 버킷 · 서버",
+    "- 역할 · 직원 A"
+   ],
+   "metrics": {
+    "reach": "?",
+    "pol": 2,
+    "keys": 2
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": -4,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 B"
+      ],
+      "tags": [
+       {
+        "text": "* 마스터키",
+        "tone": "red"
+       }
+      ]
+     },
+     "u3": {
+      "type": "block",
+      "x": 6,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 C"
+      ],
+      "tags": [
+       {
+        "text": "Books만",
+        "tone": "green"
+       }
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": -9,
+      "y": 8,
+      "label": "데이터 버킷"
+     },
+     "books": {
+      "type": "db",
+      "x": -3,
+      "y": 8,
+      "label": "Books 테이블"
+     },
+     "orders": {
+      "type": "db",
+      "x": 3,
+      "y": 8,
+      "label": "다른 테이블"
+     },
+     "srv": {
+      "type": "block",
+      "x": 9,
+      "y": 8,
+      "color": "blue",
+      "glyph": "server",
+      "label": [
+       "서버"
+      ]
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: 유출 피해 범위",
+      "lines": [
+       "B(마스터키)와 C(Books만)가 유출",
+       "피해 범위가 넓은 쪽은?",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "자격증명이 유출됐을 때 피해 범위가 더 넓은 쪽은?",
+    "options": [
+     {
+      "text": "직원 B(* 마스터키)",
+      "why": "유출된 열쇠로 열리는 문은 원래 그 열쇠가 열던 문과 같다.",
+      "correct": true
+     },
+     {
+      "text": "직원 C(Books만)",
+      "why": "C의 권한은 Books 테이블 하나에 닿는다."
+     },
+     {
+      "text": "둘이 같다",
+      "why": "피해 범위는 그 계정에 부여된 권한 범위가 정한다."
+     }
+    ],
+    "explain": "Azure 문서는 역할과 범위를 제한하면 계정이 침해됐을 때 노출되는 리소스가 줄어든다고 설명한다. GCP 문서는 모든 서비스에 걸친 넓은 basic role(Owner/Editor/Viewer 등)을 프로덕션에서 피하라고 한다.",
+    "reveal": {
+     "metrics": {
+      "reach": 4
+     },
+     "scene": {
+      "entities": {
+       "user": {
+        "type": "block",
+        "x": -4,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "직원 B"
+        ],
+        "tags": [
+         {
+          "text": "* 마스터키 · 유출",
+          "tone": "red"
+         }
+        ]
+       },
+       "u3": {
+        "type": "block",
+        "x": 6,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "직원 C"
+        ],
+        "tags": [
+         {
+          "text": "Books만 · 유출",
+          "tone": "amber"
+         }
+        ]
+       },
+       "bucket": {
+        "type": "db",
+        "x": -9,
+        "y": 8,
+        "label": "데이터 버킷",
+        "tags": [
+         {
+          "text": "영향권",
+          "tone": "red"
+         }
+        ]
+       },
+       "books": {
+        "type": "db",
+        "x": -3,
+        "y": 8,
+        "label": "Books 테이블",
+        "tags": [
+         {
+          "text": "영향권",
+          "tone": "red"
+         }
+        ]
+       },
+       "orders": {
+        "type": "db",
+        "x": 3,
+        "y": 8,
+        "label": "다른 테이블",
+        "tags": [
+         {
+          "text": "영향권",
+          "tone": "red"
+         }
+        ]
+       },
+       "srv": {
+        "type": "block",
+        "x": 9,
+        "y": 8,
+        "color": "blue",
+        "glyph": "server",
+        "label": [
+         "서버"
+        ],
+        "tags": [
+         {
+          "text": "영향권",
+          "tone": "red"
+         }
+        ]
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: 마스터키(B) 쪽",
+        "lines": [
+         "피해 범위 = 그 권한이 닿는 범위",
+         "Azure: 역할·범위를 제한하면 노출 감소",
+         "GCP: basic role은 프로덕션에서 지양"
+        ]
+       }
+      },
+      "links": {
+       "w1": {
+        "from": "user",
+        "to": "bucket",
+        "pts": [
+         "user",
+         "bucket"
+        ]
+       },
+       "w2": {
+        "from": "user",
+        "to": "books",
+        "pts": [
+         "user",
+         "books"
+        ]
+       },
+       "w3": {
+        "from": "user",
+        "to": "orders",
+        "pts": [
+         "user",
+         "orders"
+        ]
+       },
+       "w4": {
+        "from": "user",
+        "to": "srv",
+        "pts": [
+         "user",
+         "srv"
+        ]
+       },
+       "n1": {
+        "from": "u3",
+        "to": "books",
+        "pts": [
+         "u3",
+         "books"
+        ]
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+         ]
+        ],
+        "rate": 3,
+        "kind": "poison"
+       },
+       {
+        "route": [
+         "n1"
+        ],
+        "rate": 0.8,
+        "kind": "poison"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "short": "최소권한",
+   "chapter": "solution",
+   "title": "예측: 마스터키를 '필요한 방만 여는 카드'로 바꾸려면?",
+   "body": [
+    "넓은 권한일수록 유출 피해도 넓다. AWS의 <code>\"Action\": \"*\"</code>를 직접 경고하는 공식 문구는 이번 조사에서 찾지 못했다(정보 부족). 하지만 AWS·GCP·Azure 모두 권한을 좁히라고 권고한다.",
+    "해법은 <span class='term'>최소권한</span>(least privilege)이다. 일에 필요한 권한만, 특정 대상에, 필요하면 특정 조건에서 준다. 그렇다면 B의 <code>*</code> 정책에서 어느 칸을 좁혀야 할까?"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "비유: 청소 담당 카드는 객실 층만 열고 금고실은 열지 않는다."
+   },
+   "changes": [
+    "~ 유출 표시 제거",
+    "~ 직원 B는 아직 '* 마스터키'"
+   ],
+   "metrics": {
+    "reach": 4,
+    "pol": 2,
+    "keys": 2
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": -4,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 B"
+      ],
+      "tags": [
+       {
+        "text": "* 마스터키",
+        "tone": "red"
+       }
+      ]
+     },
+     "u3": {
+      "type": "block",
+      "x": 6,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 C"
+      ],
+      "tags": [
+       {
+        "text": "Books만",
+        "tone": "green"
+       }
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": -9,
+      "y": 8,
+      "label": "데이터 버킷"
+     },
+     "books": {
+      "type": "db",
+      "x": -3,
+      "y": 8,
+      "label": "Books 테이블"
+     },
+     "orders": {
+      "type": "db",
+      "x": 3,
+      "y": 8,
+      "label": "다른 테이블"
+     },
+     "srv": {
+      "type": "block",
+      "x": 9,
+      "y": 8,
+      "color": "blue",
+      "glyph": "server",
+      "label": [
+       "서버"
+      ]
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: 어디를 좁힐까?",
+      "lines": [
+       "B의 정책: Allow · * · *",
+       "Effect? Action? Resource?",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {
+     "w1": {
+      "from": "user",
+      "to": "bucket",
+      "pts": [
+       "user",
+       "bucket"
+      ]
+     },
+     "w2": {
+      "from": "user",
+      "to": "books",
+      "pts": [
+       "user",
+       "books"
+      ]
+     },
+     "w3": {
+      "from": "user",
+      "to": "orders",
+      "pts": [
+       "user",
+       "orders"
+      ]
+     },
+     "w4": {
+      "from": "user",
+      "to": "srv",
+      "pts": [
+       "user",
+       "srv"
+      ]
+     },
+     "n1": {
+      "from": "u3",
+      "to": "books",
+      "pts": [
+       "u3",
+       "books"
+      ]
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       [
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+       ]
+      ],
+      "rate": 2,
+      "kind": "req"
+     },
+     {
+      "route": [
+       "n1"
+      ],
+      "rate": 0.8,
+      "kind": "req"
+     }
+    ]
+   },
+   "quiz": {
+    "q": "B의 정책(Allow · * · *)을 최소권한으로 고치려면?",
+    "options": [
+     {
+      "text": "Effect를 Deny로 바꾼다",
+      "why": "그러면 필요한 일까지 막힌다. 끄는 것이 아니라 좁히는 것이다."
+     },
+     {
+      "text": "Action과 Resource를 필요한 것만 남긴다(필요하면 Condition 추가)",
+      "why": "동작과 대상을 좁히고, 조건으로 더 제한할 수 있다.",
+      "correct": true
+     },
+     {
+      "text": "사용자 이름을 바꾼다",
+      "why": "문제는 '누구'가 아니라 '무엇을 허용하는가'다."
+     }
+    ],
+    "explain": "AWS 문서는 Condition(조건)의 예로 TLS로 들어온 요청만 허용하는 방식을 든다.",
+    "reveal": {
+     "metrics": {
+      "reach": 1
+     },
+     "scene": {
+      "entities": {
+       "user": {
+        "type": "block",
+        "x": -4,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "직원 B"
+        ],
+        "tags": [
+         {
+          "text": "Action·Resource 좁힘",
+          "tone": "green"
+         }
+        ]
+       },
+       "u3": {
+        "type": "block",
+        "x": 6,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "직원 C"
+        ],
+        "tags": [
+         {
+          "text": "Books만",
+          "tone": "green"
+         }
+        ]
+       },
+       "bucket": {
+        "type": "db",
+        "x": -9,
+        "y": 8,
+        "label": "데이터 버킷"
+       },
+       "books": {
+        "type": "db",
+        "x": -3,
+        "y": 8,
+        "label": "Books 테이블"
+       },
+       "orders": {
+        "type": "db",
+        "x": 3,
+        "y": 8,
+        "label": "다른 테이블"
+       },
+       "srv": {
+        "type": "block",
+        "x": 9,
+        "y": 8,
+        "color": "blue",
+        "glyph": "server",
+        "label": [
+         "서버"
+        ]
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: Action · Resource (+Condition)",
+        "lines": [
+         "Action: * → 필요한 동작만",
+         "Resource: * → 필요한 대상만",
+         "필요하면 Condition(예: TLS 요청만)"
+        ]
+       }
+      },
+      "links": {
+       "w1": {
+        "from": "user",
+        "to": "bucket",
+        "pts": [
+         "user",
+         "bucket"
+        ],
+        "style": "cut",
+        "fail": 1
+       },
+       "w2": {
+        "from": "user",
+        "to": "books",
+        "pts": [
+         "user",
+         "books"
+        ],
+        "label": "필요한 것만"
+       },
+       "w3": {
+        "from": "user",
+        "to": "orders",
+        "pts": [
+         "user",
+         "orders"
+        ],
+        "style": "cut",
+        "fail": 1
+       },
+       "w4": {
+        "from": "user",
+        "to": "srv",
+        "pts": [
+         "user",
+         "srv"
+        ],
+        "style": "cut",
+        "fail": 1
+       },
+       "n1": {
+        "from": "u3",
+        "to": "books",
+        "pts": [
+         "u3",
+         "books"
+        ]
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+         ]
+        ],
+        "rate": 2,
+        "kind": "req"
+       },
+       {
+        "route": [
+         "n1"
+        ],
+        "rate": 0.8,
+        "kind": "req"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "short": "임시 카드",
+   "chapter": "solution",
+   "title": "영구 열쇠 대신 일회용 카드: 임시 자격증명",
+   "body": [
+    "또 하나의 원칙: 오래 쓰는 열쇠(<span class='term'>장기 액세스 키</span>)보다 <span class='term'>임시 자격증명</span>을 우선한다.",
+    "여기서 '역할'은 AWS의 <span class='term'>IAM 역할</span>(role)이다. 사람이나 프로그램이 맡으면(assume) 일정 시간만 쓸 수 있는 임시 자격증명을 받는 신원이다. 4번 스텝의 '직무 역할'과 이름은 같지만 다른 개념이다.",
+    "AWS는 사람에게는 IAM 역할을 맡아 임시 자격증명을 쓰게 하고, 서버·함수 같은 워크로드에도 역할의 임시 자격증명을 쓰라고 권고한다. 장기 키는 가능하면 임시 자격증명으로 대체한다. GCP도 대안이 있으면 서비스 계정 키를 쓰지 말라고 한다. 비유: 체크아웃하면 자동으로 무효가 되는 <b>일회용 카드</b>."
+   ],
+   "changes": [
+    "+ 역할(임시 자격증명)",
+    "+ 장기 액세스 키는 '예외'로 치움",
+    "~ 장기 액세스 키 2 → 0"
+   ],
+   "metrics": {
+    "reach": 1,
+    "pol": 1,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 B"
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "IAM 역할(role)",
+       "임시 자격증명"
+      ],
+      "tags": [
+       {
+        "text": "시간 제한",
+        "tone": "amber"
+       }
+      ]
+     },
+     "books": {
+      "type": "db",
+      "x": 0,
+      "y": 7,
+      "label": "Books 테이블"
+     },
+     "oldkey": {
+      "type": "ghost",
+      "x": 8,
+      "y": -8,
+      "s": 3,
+      "h": 18,
+      "label": "장기 액세스 키(예외)"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "임시 자격증명",
+      "lines": [
+       "사람·워크로드 모두 역할로",
+       "장기 액세스 키는 예외로",
+       "비유: 체크아웃하면 무효인 카드"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ],
+      "label": "역할 맡기(assume)"
+     },
+     "k": {
+      "from": "card",
+      "to": "books",
+      "pts": [
+       "card",
+       "books"
+      ],
+      "label": "허용"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "k"
+      ],
+      "rate": 1.2,
+      "kind": "req",
+      "bounce": true
+     }
+    ]
+   },
+   "quiz": {
+    "q": "AWS 권고에 맞는 것은?",
+    "options": [
+     {
+      "text": "서버에 장기 액세스 키를 넣어 둔다",
+      "why": "AWS는 워크로드에도 IAM 역할의 임시 자격증명을 쓰라고 권고한다."
+     },
+     {
+      "text": "사람·서버 모두 IAM 역할의 임시 자격증명을 쓰고, 장기 키는 예외로 둔다",
+      "why": "임시 자격증명이 기본, 장기 키는 예외다.",
+      "correct": true
+     },
+     {
+      "text": "장기 키를 팀이 함께 쓴다",
+      "why": "장기 키는 가능하면 임시 자격증명으로 대체하라는 것이 AWS 권고다."
+     }
+    ],
+    "explain": "역할에는 두 가지 정책이 필요하다: 누가 이 역할을 맡을 수 있나(trust policy), 역할이 무엇을 할 수 있나(권한 정책)."
+   }
+  },
+  {
+   "short": "평가 순서",
+   "chapter": "technique",
+   "title": "예측: 정책이 겹치면 누가 이길까?",
+   "body": [
+    "같은 요청(버킷 읽기)을 세 상황에서 보낸다. (A) 적용되는 정책이 하나도 없다. (B) Allow 정책만 하나 있다. (C) Allow 정책과 Deny 정책이 <b>동시에</b> 적용된다.",
+    "C의 두 정책은 앞뒤 순서 없이 함께 평가된다. 그림에서 둘 다 '정책 평가'에 동시에 들어가는 이유다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "비유: '이 층 출입 가능' 카드를 가졌는데, 보안실이 특정 방에 '출입 금지'를 걸어 두었다면?"
+   },
+   "changes": [
+    "+ 요청 A·B·C 세 갈래",
+    "+ C: Allow·Deny가 동시에 '정책 평가'로"
+   ],
+   "metrics": {
+    "reach": "?",
+    "pol": 2,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "ua": {
+      "type": "block",
+      "x": -10,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "요청 A"
+      ],
+      "sub": "정책 없음"
+     },
+     "ub": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "요청 B"
+      ],
+      "sub": "Allow만"
+     },
+     "uc": {
+      "type": "block",
+      "x": 10,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "요청 C"
+      ],
+      "sub": "Allow + Deny"
+     },
+     "allowB": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "green",
+      "glyph": "file",
+      "label": [
+       "Allow 정책"
+      ]
+     },
+     "evalC": {
+      "type": "block",
+      "x": 10,
+      "y": 0,
+      "color": "purple",
+      "glyph": "shield",
+      "label": [
+       "정책 평가"
+      ]
+     },
+     "allowC": {
+      "type": "block",
+      "x": 19,
+      "y": 1,
+      "color": "green",
+      "glyph": "file",
+      "label": [
+       "Allow 정책"
+      ]
+     },
+     "denyC": {
+      "type": "block",
+      "x": 13,
+      "y": 13,
+      "color": "orange",
+      "glyph": "shield",
+      "label": [
+       "Deny 정책"
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": 0,
+      "y": 11,
+      "label": "데이터 버킷"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: A · B · C",
+      "lines": [
+       "A 정책 없음 → ?",
+       "B Allow만 → ?",
+       "C Allow와 Deny가 동시에 → ?"
+      ]
+     }
+    },
+    "links": {
+     "la": {
+      "from": "ua",
+      "to": "bucket",
+      "pts": [
+       "ua",
+       "bucket"
+      ]
+     },
+     "lb1": {
+      "from": "ub",
+      "to": "allowB",
+      "pts": [
+       "ub",
+       "allowB"
+      ]
+     },
+     "lb2": {
+      "from": "allowB",
+      "to": "bucket",
+      "pts": [
+       "allowB",
+       "bucket"
+      ]
+     },
+     "lc1": {
+      "from": "uc",
+      "to": "evalC",
+      "pts": [
+       "uc",
+       "evalC"
+      ]
+     },
+     "lc2": {
+      "from": "evalC",
+      "to": "bucket",
+      "pts": [
+       "evalC",
+       "bucket"
+      ]
+     },
+     "pa": {
+      "from": "allowC",
+      "to": "evalC",
+      "pts": [
+       "allowC",
+       "evalC"
+      ],
+      "style": "dashed",
+      "heads": "none",
+      "label": "동시 적용"
+     },
+     "pd": {
+      "from": "denyC",
+      "to": "evalC",
+      "pts": [
+       "denyC",
+       "evalC"
+      ],
+      "style": "dashed",
+      "heads": "none"
+     }
+    },
+    "flows": []
+   },
+   "quiz": {
+    "q": "C처럼 같은 요청에 Allow 정책과 Deny 정책이 동시에 적용되면?",
+    "options": [
+     {
+      "text": "허용: Allow가 먼저 확인되니까",
+      "why": "평가 결과는 확인 순서로 정해지지 않는다."
+     },
+     {
+      "text": "거부: 명시적 Deny는 Allow를 덮어쓴다",
+      "why": "Deny가 하나라도 있으면 최종 거부다.",
+      "correct": true
+     },
+     {
+      "text": "나중에 만든 정책을 따른다",
+      "why": "만든 순서와 상관없다."
+     }
+    ],
+    "explain": "AWS 3원칙: ① 기본은 암묵적 거부 ② 허용하려면 명시적 Allow ③ 명시적 Deny는 Allow를 덮어쓴다. AWS는 요청에 적용되는 모든 정책에서 Deny부터 찾고, 하나라도 있으면 최종 거부한다. 그래서 A 거부, B 허용, C 거부.",
+    "reveal": {
+     "metrics": {
+      "reach": 1
+     },
+     "scene": {
+      "entities": {
+       "ua": {
+        "type": "block",
+        "x": -10,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "요청 A"
+        ],
+        "sub": "정책 없음"
+       },
+       "ub": {
+        "type": "block",
+        "x": 0,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "요청 B"
+        ],
+        "sub": "Allow만"
+       },
+       "uc": {
+        "type": "block",
+        "x": 10,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "요청 C"
+        ],
+        "sub": "Allow + Deny"
+       },
+       "allowB": {
+        "type": "block",
+        "x": 0,
+        "y": -3,
+        "color": "green",
+        "glyph": "file",
+        "label": [
+         "Allow 정책"
+        ]
+       },
+       "evalC": {
+        "type": "block",
+        "x": 10,
+        "y": 0,
+        "color": "purple",
+        "glyph": "shield",
+        "label": [
+         "정책 평가"
+        ]
+       },
+       "allowC": {
+        "type": "block",
+        "x": 19,
+        "y": 1,
+        "color": "green",
+        "glyph": "file",
+        "label": [
+         "Allow 정책"
+        ]
+       },
+       "denyC": {
+        "type": "block",
+        "x": 13,
+        "y": 13,
+        "color": "orange",
+        "glyph": "shield",
+        "label": [
+         "Deny 정책"
+        ],
+        "tags": [
+         {
+          "text": "Deny가 이김",
+          "tone": "red"
+         }
+        ]
+       },
+       "bucket": {
+        "type": "db",
+        "x": 0,
+        "y": 11,
+        "label": "데이터 버킷"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: A 거부 · B 허용 · C 거부",
+        "lines": [
+         "① 기본은 암묵적 거부",
+         "② 허용하려면 명시적 Allow",
+         "③ Deny가 하나라도 있으면 거부"
+        ]
+       }
+      },
+      "links": {
+       "la": {
+        "from": "ua",
+        "to": "bucket",
+        "pts": [
+         "ua",
+         "bucket"
+        ],
+        "style": "cut",
+        "label": "암묵적 거부",
+        "fail": 1
+       },
+       "lb1": {
+        "from": "ub",
+        "to": "allowB",
+        "pts": [
+         "ub",
+         "allowB"
+        ]
+       },
+       "lb2": {
+        "from": "allowB",
+        "to": "bucket",
+        "pts": [
+         "allowB",
+         "bucket"
+        ],
+        "label": "허용"
+       },
+       "lc1": {
+        "from": "uc",
+        "to": "evalC",
+        "pts": [
+         "uc",
+         "evalC"
+        ],
+        "style": "cut",
+        "label": "Deny 있음 → 거부",
+        "fail": 1
+       },
+       "lc2": {
+        "from": "evalC",
+        "to": "bucket",
+        "pts": [
+         "evalC",
+         "bucket"
+        ],
+        "style": "off"
+       },
+       "pa": {
+        "from": "allowC",
+        "to": "evalC",
+        "pts": [
+         "allowC",
+         "evalC"
+        ],
+        "style": "dashed",
+        "heads": "none",
+        "label": "동시 적용"
+       },
+       "pd": {
+        "from": "denyC",
+        "to": "evalC",
+        "pts": [
+         "denyC",
+         "evalC"
+        ],
+        "style": "dashed",
+        "heads": "none"
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         "la"
+        ],
+        "rate": 0.9,
+        "kind": "req"
+       },
+       {
+        "route": [
+         "lb1",
+         "lb2"
+        ],
+        "rate": 0.9,
+        "kind": "req"
+       },
+       {
+        "route": [
+         "lc1",
+         "lc2"
+        ],
+        "rate": 0.9,
+        "kind": "req"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "short": "JSON 읽기",
+   "chapter": "technique",
+   "title": "실전: 정책 JSON을 읽고 판정하기",
+   "body": [
+    "실제 정책은 JSON 문서다. 아래는 이해를 돕기 위해 만든 <b>예시 정책</b>이다. 형식은 AWS 정책 요소(Effect·Action·Resource)를 따르고, 버킷 이름은 가상이며 Version 등 일부 요소는 생략했다. <code>s3:GetObject</code>는 파일 읽기, <code>s3:PutObject</code>는 파일 올리기 동작이다.",
+    "<pre><code>{\n  \"Statement\": [\n    { \"Effect\": \"Allow\", \"Action\": \"s3:GetObject\",\n      \"Resource\": \"arn:aws:s3:::example-bucket/*\" },\n    { \"Effect\": \"Deny\", \"Action\": \"s3:GetObject\",\n      \"Resource\": \"arn:aws:s3:::example-bucket/secret/*\" }\n  ]\n}</code></pre>"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "읽는 순서: ① 요청의 Action·Resource에 맞는 문장을 모두 찾는다 ② Deny가 하나라도 있으면 거부 ③ 없고 Allow가 있으면 허용 ④ 둘 다 없으면 기본 거부."
+   },
+   "changes": [
+    "+ 예시 정책 JSON",
+    "+ public/ · secret/ 두 경로"
+   ],
+   "metrics": {
+    "reach": 1,
+    "pol": 1,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원"
+      ],
+      "tags": [
+       {
+        "text": "아래 예시 정책 적용",
+        "tone": "paper"
+       }
+      ]
+     },
+     "pol": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "green",
+      "glyph": "file",
+      "label": [
+       "정책 JSON"
+      ],
+      "sub": "예시"
+     },
+     "pub": {
+      "type": "db",
+      "x": -5,
+      "y": 8,
+      "label": "public/ 파일"
+     },
+     "sec": {
+      "type": "db",
+      "x": 5,
+      "y": 8,
+      "label": "secret/ 파일"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예시 정책 읽기",
+      "lines": [
+       "Statement 1: Allow s3:GetObject (버킷 전체)",
+       "Statement 2: Deny s3:GetObject (secret/)",
+       "가이드의 문제로 판정해 보자"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "pol",
+      "pts": [
+       "user",
+       "pol"
+      ]
+     },
+     "p1": {
+      "from": "pol",
+      "to": "pub",
+      "pts": [
+       "pol",
+       "pub"
+      ]
+     },
+     "p2": {
+      "from": "pol",
+      "to": "sec",
+      "pts": [
+       "pol",
+       "sec"
+      ]
+     }
+    },
+    "flows": []
+   },
+   "quiz": {
+    "q": "이 정책을 가진 사용자가 secret/plan.txt를 읽으면?",
+    "options": [
+     {
+      "text": "허용: Statement 1이 버킷 전체 읽기를 허용하니까",
+      "why": "Allow가 있어도 같은 요청에 Deny가 적용되면 Deny가 이긴다."
+     },
+     {
+      "text": "거부: Statement 2의 명시적 Deny가 적용되니까",
+      "why": "secret/ 경로에는 Deny가 걸려 있어 Allow를 덮어쓴다.",
+      "correct": true
+     },
+     {
+      "text": "문장 순서에 따라 다르다",
+      "why": "문장 순서와 상관없이 Deny가 하나라도 있으면 거부다."
+     }
+    ],
+    "explain": "앞 스텝의 원칙을 실제 문서에 적용한 것이다.",
+    "reveal": {
+     "scene": {
+      "entities": {
+       "user": {
+        "type": "block",
+        "x": 0,
+        "y": -12,
+        "color": "blue",
+        "glyph": "user",
+        "label": [
+         "직원"
+        ],
+        "tags": [
+         {
+          "text": "아래 예시 정책 적용",
+          "tone": "paper"
+         }
+        ]
+       },
+       "pol": {
+        "type": "block",
+        "x": 0,
+        "y": -3,
+        "color": "green",
+        "glyph": "file",
+        "label": [
+         "정책 JSON"
+        ],
+        "sub": "예시"
+       },
+       "pub": {
+        "type": "db",
+        "x": -5,
+        "y": 8,
+        "label": "public/ 파일"
+       },
+       "sec": {
+        "type": "db",
+        "x": 5,
+        "y": 8,
+        "label": "secret/ 파일"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "판정",
+        "lines": [
+         "public/ 읽기 → 허용(Statement 1)",
+         "secret/ 읽기 → 거부(Statement 2 Deny)",
+         "업로드 → 거부(허용 규칙 없음)"
+        ]
+       }
+      },
+      "links": {
+       "a": {
+        "from": "user",
+        "to": "pol",
+        "pts": [
+         "user",
+         "pol"
+        ]
+       },
+       "p1": {
+        "from": "pol",
+        "to": "pub",
+        "pts": [
+         "pol",
+         "pub"
+        ],
+        "label": "허용"
+       },
+       "p2": {
+        "from": "pol",
+        "to": "sec",
+        "pts": [
+         "pol",
+         "sec"
+        ],
+        "style": "cut",
+        "label": "명시적 Deny",
+        "fail": 1
+       }
+      },
+      "flows": [
+       {
+        "route": [
+         "a",
+         [
+          "p1",
+          "p2"
+         ]
+        ],
+        "rate": 1.6,
+        "kind": "req"
+       }
+      ]
+     }
+    }
+   },
+   "review": [
+    {
+     "q": "public/notice.txt를 읽으면?",
+     "options": [
+      {
+       "text": "허용",
+       "why": "Statement 1이 허용하고, 이 경로에는 Deny가 없다.",
+       "correct": true
+      },
+      {
+       "text": "거부",
+       "why": "public/에는 Deny가 걸려 있지 않다."
+      },
+      {
+       "text": "판단할 수 없다",
+       "why": "맞는 문장(Statement 1)이 있으니 판단할 수 있다."
+      }
+     ]
+    },
+    {
+     "q": "같은 사용자가 public/에 파일을 올리면(s3:PutObject)?",
+     "options": [
+      {
+       "text": "허용: 버킷 전체(*)가 대상이니까",
+       "why": "Resource는 넓지만 허용된 Action은 읽기(GetObject)뿐이다."
+      },
+      {
+       "text": "거부: 올리기를 허용하는 문장이 없으니까",
+       "why": "허용 규칙이 없으면 암묵적 거부다.",
+       "correct": true
+      },
+      {
+       "text": "Statement 2 때문에 거부",
+       "why": "Statement 2는 secret/ 읽기에만 적용된다. 이 경우는 기본 거부다."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "너무 좁히면: 최소권한의 비용",
+   "body": [
+    "최소권한에도 비용이 있다. 너무 좁히면 일에 필요한 요청까지 막히고, 정책 수가 늘어 관리가 어려워진다. AWS 문서는 처음엔 넓게 시작해 점차 줄여 가도 된다고 하며, IAM Access Analyzer로 실제 사용 기록을 바탕으로 정책을 만들고 안 쓰는 권한을 정기적으로 지우라고 권고한다.",
+    "또 <code>Resource: \"*\"</code>가 항상 잘못은 아니다. 일부 서비스는 대상을 하나씩 지정할 수 없어서 AWS 문서도 그 경우를 인정한다. '와일드카드 무조건 금지'로 외우지 말자."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "오른쪽 위 '과하게 좁히기'를 켜 보자. 일에 필요한 요청까지 막힌다. 정책 수(2 → 6개)는 화면 속 예시값이다."
+   },
+   "changes": [
+    "~ 역할: 업무에 필요한 두 테이블 허용",
+    "~ 'Access Analyzer로 점검' 표시"
+   ],
+   "metrics": {
+    "reach": 2,
+    "pol": 2,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원 B"
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "역할",
+       "주문 처리"
+      ],
+      "tags": [
+       {
+        "text": "Access Analyzer로 점검",
+        "tone": "paper"
+       }
+      ]
+     },
+     "books": {
+      "type": "db",
+      "x": -4,
+      "y": 7,
+      "label": "Books 테이블"
+     },
+     "orders": {
+      "type": "db",
+      "x": 4,
+      "y": 7,
+      "label": "주문 테이블",
+      "tags": [
+       {
+        "text": "업무에 필요",
+        "tone": "paper"
+       }
+      ]
+     },
+     "pn": {
+      "type": "panel",
+      "title": "균형 (지금: 적당히)",
+      "lines": [
+       "필요한 두 곳만 허용",
+       "넓게 시작 → 점차 축소",
+       "안 쓰는 권한은 정기적으로 제거"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "k": {
+      "from": "card",
+      "to": "books",
+      "pts": [
+       "card",
+       "books"
+      ],
+      "label": "허용"
+     },
+     "o": {
+      "from": "card",
+      "to": "orders",
+      "pts": [
+       "card",
+       "orders"
+      ],
+      "label": "허용"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       [
+        "k",
+        "o"
+       ]
+      ],
+      "rate": 1.6,
+      "kind": "req"
+     }
+    ]
+   },
+   "controls": [
+    {
+     "id": "narrow",
+     "label": "과하게 좁히기",
+     "patch": {
+      "metrics": {
+       "reach": 1,
+       "pol": 6
+      },
+      "scene": {
+       "entities": {
+        "user": {
+         "type": "block",
+         "x": 0,
+         "y": -12,
+         "color": "blue",
+         "glyph": "user",
+         "label": [
+          "직원 B"
+         ]
+        },
+        "card": {
+         "type": "block",
+         "x": 0,
+         "y": -3,
+         "color": "purple",
+         "glyph": "key",
+         "label": [
+          "역할",
+          "주문 처리"
+         ],
+         "tags": [
+          {
+           "text": "정책 6개(예시)",
+           "tone": "amber"
+          }
+         ]
+        },
+        "books": {
+         "type": "db",
+         "x": -4,
+         "y": 7,
+         "label": "Books 테이블"
+        },
+        "orders": {
+         "type": "db",
+         "x": 4,
+         "y": 7,
+         "label": "주문 테이블",
+         "tags": [
+          {
+           "text": "업무에 필요",
+           "tone": "paper"
+          }
+         ]
+        },
+        "pn": {
+         "type": "panel",
+         "title": "균형 (지금: 과하게 좁힘)",
+         "lines": [
+          "필요한 요청까지 막힘(업무 차단)",
+          "정책 수↑ → 관리 부담↑",
+          "토글을 끄면 균형 상태로"
+         ]
+        }
+       },
+       "links": {
+        "a": {
+         "from": "user",
+         "to": "card",
+         "pts": [
+          "user",
+          "card"
+         ]
+        },
+        "k": {
+         "from": "card",
+         "to": "books",
+         "pts": [
+          "card",
+          "books"
+         ],
+         "label": "허용"
+        },
+        "o": {
+         "from": "card",
+         "to": "orders",
+         "pts": [
+          "card",
+          "orders"
+         ],
+         "style": "cut",
+         "label": "업무 차단",
+         "fail": 1
+        }
+       },
+       "flows": [
+        {
+         "route": [
+          "a",
+          [
+           "k",
+           "o"
+          ]
+         ],
+         "rate": 1.6,
+         "kind": "req"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "short": "3사 이름",
+   "chapter": "insight",
+   "title": "같은 원리, 3사의 다른 이름",
+   "body": [
+    "AWS·GCP·Azure는 같은 원리를 다른 이름으로 구현한다. 구조는 똑같이 '주체 → 권한 묶음 → 리소스'이고 이름만 바뀐다. 오른쪽 위 'GCP 이름', 'Azure 이름'을 켜 보자.",
+    "AWS: 정책(JSON)을 주체나 리소스에 붙인다(attach). GCP: 역할(permission 묶음)을 allow policy 안의 binding으로 주체에 연결하고, 조직 > 폴더 > 프로젝트 > 리소스로 상속된다. Azure: role assignment = 주체 + role definition + scope(범위)이고, 권한은 할당의 합산이며 deny assignment는 할당과 무관하게 막는다.",
+    "명시적 거부는 AWS에서 Effect: Deny(항상 우선), Azure에서 deny assignment다(대부분 Azure가 생성·관리). GCP의 거부 정책은 이번 조사에서 확인하지 못했다(정보 부족)."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "이름이 달라도 '기본 거부 → 필요한 것만 허용 → 거부가 이긴다'는 질문 순서는 같다. 단, 상세 평가 순서는 AWS 기준으로만 확인했다."
+   },
+   "changes": [
+    "~ 장면: 주체 → 권한 묶음 → 리소스",
+    "+ 'GCP 이름' / 'Azure 이름' 토글"
+   ],
+   "metrics": {
+    "reach": 1,
+    "pol": 1,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "pr": {
+      "type": "block",
+      "x": 0,
+      "y": -11,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "principal"
+      ],
+      "sub": "user · role"
+     },
+     "bundle": {
+      "type": "block",
+      "x": 0,
+      "y": -2,
+      "color": "green",
+      "glyph": "file",
+      "label": [
+       "policy"
+      ],
+      "sub": "JSON statement",
+      "tags": [
+       {
+        "text": "거부: Effect Deny",
+        "tone": "paper"
+       }
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": 0,
+      "y": 8,
+      "label": "리소스"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "AWS",
+      "lines": [
+       "주체: principal(user/role)",
+       "부여: policy를 attach",
+       "범위: 계정 · Organizations(SCP)"
+      ]
+     }
+    },
+    "links": {
+     "g1": {
+      "from": "pr",
+      "to": "bundle",
+      "pts": [
+       "pr",
+       "bundle"
+      ],
+      "label": "attach"
+     },
+     "g2": {
+      "from": "bundle",
+      "to": "bucket",
+      "pts": [
+       "bundle",
+       "bucket"
+      ]
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "g1",
+       "g2"
+      ],
+      "rate": 1.2,
+      "kind": "req"
+     }
+    ]
+   },
+   "controls": [
+    {
+     "id": "gcp",
+     "label": "GCP 이름",
+     "patch": {
+      "scene": {
+       "entities": {
+        "pr": {
+         "type": "block",
+         "x": 0,
+         "y": -11,
+         "color": "blue",
+         "glyph": "user",
+         "label": [
+          "principal"
+         ],
+         "sub": "계정·그룹·서비스 계정"
+        },
+        "bundle": {
+         "type": "block",
+         "x": 0,
+         "y": -2,
+         "color": "green",
+         "glyph": "file",
+         "label": [
+          "role"
+         ],
+         "sub": "permission 묶음",
+         "tags": [
+          {
+           "text": "거부: 정보 부족",
+           "tone": "gray"
+          }
+         ]
+        },
+        "bucket": {
+         "type": "db",
+         "x": 0,
+         "y": 8,
+         "label": "리소스"
+        },
+        "pn": {
+         "type": "panel",
+         "title": "GCP",
+         "lines": [
+          "역할: basic / predefined / custom",
+          "부여: allow policy 안의 binding",
+          "범위: Org > Folder > Project > Resource"
+         ]
+        }
+       },
+       "links": {
+        "g1": {
+         "from": "pr",
+         "to": "bundle",
+         "pts": [
+          "pr",
+          "bundle"
+         ],
+         "label": "binding"
+        },
+        "g2": {
+         "from": "bundle",
+         "to": "bucket",
+         "pts": [
+          "bundle",
+          "bucket"
+         ]
+        }
+       },
+       "flows": [
+        {
+         "route": [
+          "g1",
+          "g2"
+         ],
+         "rate": 1.2,
+         "kind": "req"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "id": "azure",
+     "label": "Azure 이름",
+     "patch": {
+      "scene": {
+       "entities": {
+        "pr": {
+         "type": "block",
+         "x": 0,
+         "y": -11,
+         "color": "blue",
+         "glyph": "user",
+         "label": [
+          "security principal"
+         ],
+         "sub": "user·group·managed identity"
+        },
+        "bundle": {
+         "type": "block",
+         "x": 0,
+         "y": -2,
+         "color": "green",
+         "glyph": "file",
+         "label": [
+          "role definition"
+         ],
+         "sub": "actions / dataActions",
+         "tags": [
+          {
+           "text": "거부: deny assignment",
+           "tone": "paper"
+          }
+         ]
+        },
+        "bucket": {
+         "type": "db",
+         "x": 0,
+         "y": 8,
+         "label": "리소스"
+        },
+        "pn": {
+         "type": "panel",
+         "title": "Azure",
+         "lines": [
+          "부여: role assignment",
+          "= principal + role definition + scope",
+          "범위: MG > 구독 > RG > 리소스"
+         ]
+        }
+       },
+       "links": {
+        "g1": {
+         "from": "pr",
+         "to": "bundle",
+         "pts": [
+          "pr",
+          "bundle"
+         ],
+         "label": "role assignment"
+        },
+        "g2": {
+         "from": "bundle",
+         "to": "bucket",
+         "pts": [
+          "bundle",
+          "bucket"
+         ]
+        }
+       },
+       "flows": [
+        {
+         "route": [
+          "g1",
+          "g2"
+         ],
+         "rate": 1.2,
+         "kind": "req"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "recap",
+   "title": "Recap: 열쇠는 좁게, 역할로, 임시로. 겹치면 Deny가 이긴다",
+   "body": [
+    "3.1에서 버킷을 연 것은 '누구나 읽기'를 허용한 정책이었다. 그 허용을 지우고 필요한 역할에만 Allow를 주면, 바깥의 요청은 허용 규칙이 없으니 기본 거부로 막힌다.",
+    "<ul><li>IAM은 '누가·무엇에·무엇을 할 수 있는가'를 정하는 체계이며, 3.1에서 고객 몫으로 남은 '누가 접근할 수 있는가'를 실제로 설정하는 도구다.</li><li>기본은 거부다. 명시적 Allow가 있어야 통과한다.</li><li>RBAC는 권한을 역할에 붙이고 사람을 역할에 배정한다. 최소권한은 필요한 Action·Resource·Condition만 준다.</li><li>사람과 워크로드는 임시 자격증명(역할)을 우선하고, 장기 액세스 키는 예외로 둔다.</li><li>정책이 겹치면 명시적 Deny가 Allow를 이긴다. AWS/GCP/Azure는 같은 원리의 다른 이름이다.</li></ul>",
+    "<b>비유가 깨지는 곳</b>: 키카드는 '어느 문'만 정하지만, 실제 정책은 같은 대상이라도 동작(읽기·쓰기·삭제)까지 나눈다. 또 Deny는 카드를 찍는 순서와 상관없이, 하나라도 있으면 이긴다."
+   ],
+   "callout": {
+    "kind": "next",
+    "text": "다음은 3.3 VPC·서브넷·보안그룹(준비 중)."
+   },
+   "changes": [
+    "+ 외부 누구나(3.1 복습)",
+    "~ 버킷: '허용된 역할만'"
+   ],
+   "metrics": {
+    "reach": 1,
+    "pol": 1,
+    "keys": 0
+   },
+   "scene": {
+    "entities": {
+     "user": {
+      "type": "block",
+      "x": 0,
+      "y": -12,
+      "color": "blue",
+      "glyph": "user",
+      "label": [
+       "직원"
+      ]
+     },
+     "card": {
+      "type": "block",
+      "x": 0,
+      "y": -3,
+      "color": "purple",
+      "glyph": "key",
+      "label": [
+       "IAM 역할",
+       "최소권한 · 임시"
+      ]
+     },
+     "bucket": {
+      "type": "db",
+      "x": 0,
+      "y": 8,
+      "label": "데이터 버킷",
+      "tags": [
+       {
+        "text": "허용된 역할만",
+        "tone": "green"
+       }
+      ]
+     },
+     "crowd": {
+      "type": "crowd",
+      "x0": 5,
+      "x1": 9,
+      "y0": -6,
+      "y1": -2,
+      "count": 6,
+      "label": "외부 누구나"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "한 줄 요약",
+      "lines": [
+       "기본 거부 → 필요한 것만 허용",
+       "권한은 역할에, 열쇠는 임시로",
+       "겹치면 명시적 Deny가 이긴다"
+      ]
+     }
+    },
+    "links": {
+     "a": {
+      "from": "user",
+      "to": "card",
+      "pts": [
+       "user",
+       "card"
+      ]
+     },
+     "k": {
+      "from": "card",
+      "to": "bucket",
+      "pts": [
+       "card",
+       "bucket"
+      ],
+      "label": "허용"
+     },
+     "x": {
+      "from": "crowd",
+      "to": "bucket",
+      "pts": [
+       "crowd",
+       "bucket"
+      ],
+      "style": "cut",
+      "label": "공개 허용 제거 → 기본 거부",
+      "fail": 1
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "a",
+       "k"
+      ],
+      "rate": 1.2,
+      "kind": "req"
+     },
+     {
+      "route": [
+       "x"
+      ],
+      "rate": 1,
+      "kind": "req"
+     }
+    ]
+   },
+   "review": [
+    {
+     "q": "정책이 겹칠 때 맞는 것은?",
+     "options": [
+      {
+       "text": "Allow가 우선한다",
+       "why": "명시적 Deny가 Allow를 덮어쓴다."
+      },
+      {
+       "text": "Deny가 하나라도 있으면 거부다",
+       "why": "AWS 원칙 ③이다.",
+       "correct": true
+      },
+      {
+       "text": "가장 최근 정책을 따른다",
+       "why": "만든 시점과 상관없다."
+      }
+     ]
+    },
+    {
+     "q": "(3.1 복습) PaaS에서 내 앱 코드의 보안 구멍은 누구 몫?",
+     "options": [
+      {
+       "text": "업체",
+       "why": "업체는 실행 환경을 관리할 뿐, 내가 짠 코드는 관리하지 않는다."
+      },
+      {
+       "text": "고객",
+       "why": "코드는 PaaS에서도 고객 몫이다.",
+       "correct": true
+      },
+      {
+       "text": "둘 다 아니다",
+       "why": "코드는 고객 층(애플리케이션)에 있다."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "prevId": "cloud-3-1"
+};
+
+/* ================= ENGINE (lesson-agnostic) ================= */
+const Engine = (function(){
+  const NS = "http://www.w3.org/2000/svg";
+  const iso = (x,y,z=0) => [14*(x+y), 7*(x-y) - z];
+  const EASE = {
+    inOut: t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2,
+    out: t => 1 - Math.pow(1-t,3),
+    back: t => 1 + 2.35*Math.pow(t-1,3) + 1.35*Math.pow(t-1,2)
+  };
+  const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+  const f = n => Math.round(n*10)/10;
+  const P = p => f(p[0]) + " " + f(p[1]);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const textW = (s,size) => { let w=0; for (const ch of String(s)) w += ch.charCodeAt(0) > 0x2e80 ? size : size*0.6; return w; };
+
+  function roundPath(pts, r, closed){
+    const n = pts.length; if (n < 2) return "";
+    const cut = (a,b,dist) => { const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, k=Math.min(dist,L/2)/L; return [a[0]+dx*k, a[1]+dy*k]; };
+    if (closed){
+      let d = "";
+      for (let i=0;i<n;i++){
+        const p=pts[i], a=cut(p,pts[(i-1+n)%n],r), b=cut(p,pts[(i+1)%n],r);
+        d += (i?"L":"M") + P(a) + "Q" + P(p) + " " + P(b);
+      }
+      return d + "Z";
+    }
+    let d = "M" + P(pts[0]);
+    for (let i=1;i<n-1;i++){
+      const p=pts[i], a=cut(p,pts[i-1],r), b=cut(p,pts[i+1],r);
+      d += "L" + P(a) + "Q" + P(p) + " " + P(b);
+    }
+    return d + "L" + P(pts[n-1]);
+  }
+
+  const GLYPH = {
+    server:'<rect x="-8" y="-9" width="16" height="7" rx="2"/><rect x="-8" y="2" width="16" height="7" rx="2"/><circle cx="-4" cy="-5.5" r="1"/><circle cx="-4" cy="5.5" r="1"/>',
+    balancer:'<circle cx="0" cy="-6" r="3"/><path d="M0 -3V2M0 2L-7 8M0 2L7 8M0 2V8"/>',
+    database:'<ellipse cx="0" cy="-6" rx="8" ry="3"/><path d="M-8 -6V6A8 3 0 0 0 8 6V-6M-8 0A8 3 0 0 0 8 0"/>',
+    globe:'<circle r="9"/><ellipse rx="4" ry="9"/><path d="M-9 0H9"/>',
+    lock:'<rect x="-7" y="-2" width="14" height="10" rx="2"/><path d="M-4 -2V-5A4 4 0 0 1 4 -5V-2"/>',
+    key:'<circle cx="-4" cy="0" r="4"/><path d="M0 0H9M6 0V4M9 0V3"/>',
+    shield:'<path d="M0 -9L8 -6V0C8 5 4 8 0 9C-4 8 -8 5 -8 0V-6Z"/>',
+    cpu:'<rect x="-6" y="-6" width="12" height="12" rx="2"/><path d="M-3 -6V-9M3 -6V-9M-3 6V9M3 6V9M-6 -3H-9M-6 3H-9M6 -3H9M6 3H9"/>',
+    file:'<path d="M-6 -9H3L7 -5V9H-6ZM3 -9V-5H7M-3 -1H4M-3 3H4"/>',
+    user:'<circle cx="0" cy="-4" r="4"/><path d="M-7 8C-7 3 -4 1 0 1C4 1 7 3 7 8"/>',
+    cloud:'<path d="M-7 5H6A4 4 0 0 0 6 -3A6 6 0 0 0 -5 -3A4 4 0 0 0 -7 5Z"/>',
+    alert:'<path d="M0 -9L9 7H-9Z"/><path d="M0 -3V2M0 4.5V5"/>'
+  };
+
+  function pill(cx, cy, text, tone){
+    const t = THEME.tags[tone||"paper"] || THEME.tags.paper;
+    const w = textW(text,10.5) + 14;
+    return `<g transform="translate(${f(cx-w/2)},${f(cy-9)})"><rect width="${f(w)}" height="18" rx="9" fill="${t[0]}" stroke="${THEME.ink}" stroke-width="1.2"/><text x="${f(w/2)}" y="12.6" text-anchor="middle" class="pill-t" fill="${t[1]}">${esc(text)}</text></g>`;
+  }
+  function tagRow(cx, cy, tags){
+    if (!tags || !tags.length) return "";
+    const ws = tags.map(t => textW(t.text,10.5)+14); const tot = ws.reduce((a,b)=>a+b,0) + 4*(tags.length-1);
+    let x = cx - tot/2, s = "";
+    tags.forEach((t,i) => { s += pill(x + ws[i]/2, cy, t.text, t.tone); x += ws[i] + 4; });
+    return s;
+  }
+  function labelLines(cx, y0, lines, sub){
+    let s = "", y = y0, maxW = 0;
+    (lines||[]).forEach(l => { s += `<text class="ent-label" x="${f(cx)}" y="${f(y)}" text-anchor="middle">${esc(l)}</text>`; maxW = Math.max(maxW, textW(l,12)); y += 14; });
+    if (sub){ s += `<text class="ent-sub" x="${f(cx)}" y="${f(y)}" text-anchor="middle">${esc(sub)}</text>`; maxW = Math.max(maxW, textW(sub,11)); y += 13; }
+    return {s, bottom:y, w:maxW};
+  }
+  function bbox(pts, extra){
+    const b=[Infinity,Infinity,-Infinity,-Infinity];
+    pts.concat(extra||[]).forEach(p => { b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); });
+    return b;
+  }
+  function boxGeom(x0,x1,y0,y1,h,z0){
+    z0=z0||0;
+    const A=iso(x0,y0,z0),B=iso(x1,y0,z0),C=iso(x1,y1,z0),D=iso(x0,y1,z0);
+    const up = p => [p[0], p[1]-h];
+    return {A,B,C,D,Ah:up(A),Bh:up(B),Ch:up(C),Dh:up(D)};
+  }
+
+  function sideLabel(x,y,lines,sub,tags){
+    const t=(lines||[]).join(" · "); let s="", w=0;
+    if (t||sub){ s=`<text class="ent-label" x="${f(x)}" y="${f(y+4)}">${esc(t)}${sub?`<tspan class="ent-sub" dx="6">${esc(sub)}</tspan>`:""}</text>`; w=textW(t,12)*1.08+(sub?textW(sub,11)*1.15+6:0); }
+    let tx=x+w+(w?12:0);
+    (tags||[]).forEach(tg=>{ const tw=textW(tg.text,10.5)+14; s+=pill(tx+tw/2,y,tg.text,tg.tone); tx+=tw+4; });
+    return {s, right:tx};
+  }
+  function rBlock(s){
+    const sz=s.s??4, h=s.h??34, hf=sz/2, c=THEME.nodes[s.color]?s.color:"blue", ink=THEME.ink, z0=s.z||0, stacked=s.z!=null;
+    const g=boxGeom(s.x-hf,s.x+hf,s.y-hf,s.y+hf,h,z0);
+    const sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah], top=[g.Ah,g.Bh,g.Ch,g.Dh], right=[g.B,g.C,g.Ch,g.Bh];
+    const ctr=iso(s.x,s.y,z0+h), gs=1.15*(sz/4);
+    const gloss=top.map(p=>[ctr[0]+(p[0]-ctr[0])*.55-4, ctr[1]+(p[1]-ctr[1])*.55-2]);
+    let body = `<g${s.dead?' class="is-dead"':''}${s.dim?' opacity=".45"':''}>`+
+      (z0>0?"":`<path d="${roundPath(sil.map(p=>[p[0]+5,p[1]+6]),9,1)}" fill="${ink}" opacity=".16" filter="url(#f-shadow)"/>`)+
+      `<path d="${roundPath(sil,9,1)}" fill="url(#side-${c})"/>`+
+      `<path d="${roundPath(right,4,1)}" fill="#3a2a14" opacity=".05"/>`+
+      `<path d="${roundPath(top,9,1)}" fill="url(#top-${c})"/>`+
+      `<path d="${roundPath(gloss,6,1)}" fill="#fff" opacity=".35"/>`+
+      `<path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" opacity=".85" transform="translate(0,1.4)"/>`+
+      `<path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}M${P(g.Bh)}L${P(g.B)}" fill="none" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/>`+
+      (s.pending?`<path d="${roundPath(sil,9,1)}" fill="url(#hatch)"/>`:"")+
+      `<path d="${roundPath(sil,9,1)}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linejoin="round"${s.pending?' stroke-dasharray="6 4"':""}/>`;
+    if (s.glyph && GLYPH[s.glyph]) body += `<g class="glyph" transform="matrix(${f(gs*100)/100},${-f(gs*50)/100},${f(gs*100)/100},${f(gs*50)/100},${f(ctr[0])},${f(ctr[1])})" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GLYPH[s.glyph]}</g>`;
+    body += `</g>`;
+    if (stacked){
+      const sl=sideLabel(g.C[0]+12,(g.C[1]+g.Ch[1])/2,s.label,s.sub,s.tags);
+      return {body, over:sl.s, poly:sil, bounds:bbox(sil,[[sl.right,g.Ch[1]-10],[sl.right,g.C[1]+4]]), depth:s.x-s.y+z0*1e-4};
+    }
+    const lab = labelLines(ctr[0], g.B[1]+16, s.label, s.sub);
+    let over = lab.s;
+    if (typeof s.cpu === "number" && s.cpu >= 0){
+      const v=Math.max(0,Math.min(1,s.cpu)), col=v<.6?THEME.good:v<.85?THEME.warn:THEME.bad, gx=g.Ch[0]+8, gy=g.Ch[1]-6;
+      over += `<g transform="translate(${f(gx)},${f(gy)})"><rect width="38" height="12" rx="6" fill="${THEME.card}" stroke="${ink}" stroke-width="1.2"/><rect x="2" y="2" width="${f(34*v)}" height="8" rx="4" fill="${col}"/></g>`;
+    }
+    over += tagRow(ctr[0], g.Dh[1]-16, s.tags);
+    const b = bbox(sil, [[ctr[0]-lab.w/2, lab.bottom],[ctr[0]+lab.w/2, lab.bottom],[ctr[0], g.Dh[1]-(s.tags&&s.tags.length?28:0)]]);
+    return {body, over, poly:sil, bounds:b, depth:s.x-s.y};
+  }
+
+  function rDb(s){
+    const r=s.r??1.6, h=s.h??30, c=iso(s.x,s.y), rx=Math.SQRT2*14*r, ry=rx/2, cx=c[0], cy=c[1], ty=cy-h, col="yellow", ink=THEME.ink;
+    const side=`M${f(cx-rx)} ${f(ty)}V${f(cy)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(cy)}V${f(ty)}Z`;
+    const body=`<g>`+
+      `<ellipse cx="${f(cx+5)}" cy="${f(cy+6)}" rx="${f(rx)}" ry="${f(ry)}" fill="${ink}" opacity=".16" filter="url(#f-shadow)"/>`+
+      `<path d="${side}" fill="url(#side-${col})"/>`+
+      `<path d="M${f(cx)} ${f(ty)}V${f(cy+ry)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(cy)}V${f(ty)}Z" fill="#3a2a14" opacity=".05"/>`+
+      `<path d="M${f(cx-rx)} ${f(ty+h*.5)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(ty+h*.5)}" fill="none" stroke="${ink}" stroke-width="1.1" opacity=".4"/>`+
+      `<path d="${side}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linejoin="round"/>`+
+      `<ellipse cx="${f(cx)}" cy="${f(ty)}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#top-${col})" stroke="${ink}" stroke-width="1.9"/>`+
+      `<ellipse cx="${f(cx-rx*.18)}" cy="${f(ty-ry*.12)}" rx="${f(rx*.5)}" ry="${f(ry*.45)}" fill="#fff" opacity=".4"/>`+
+      `</g>`;
+    const lab=labelLines(cx, cy+ry+15, s.label?[s.label]:[], null);
+    let over = lab.s + tagRow(cx, ty-ry-14, s.tags);
+    const poly=[]; for (let i=0;i<=8;i++){ const a=Math.PI*i/8; poly.push([cx+rx*Math.cos(a), cy+ry*Math.sin(a)]); }
+    for (let i=0;i<=8;i++){ const a=Math.PI*i/8; poly.push([cx-rx*Math.cos(a), ty-ry*Math.sin(a)]); }
+    if (typeof s.cpu === "number" && s.cpu >= 0){
+      const v=Math.max(0,Math.min(1,s.cpu)), cc=v<.6?THEME.good:v<.85?THEME.warn:THEME.bad;
+      over += `<g transform="translate(${f(cx+rx+6)},${f(ty)})"><rect width="38" height="12" rx="6" fill="${THEME.card}" stroke="${ink}" stroke-width="1.2"/><rect x="2" y="2" width="${f(34*v)}" height="8" rx="4" fill="${cc}"/></g>`;
+    }
+    const b=bbox(poly,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom],[cx, ty-ry-(s.tags&&s.tags.length?26:0)]]);
+    return {body, over, poly, bounds:b, depth:s.x-s.y};
+  }
+
+  function rCrowd(s){
+    const ink=THEME.ink, g=boxGeom(s.x0,s.x1,s.y0,s.y1,10);
+    const sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah], top=[g.Ah,g.Bh,g.Ch,g.Dh];
+    let body=`<g><path d="${roundPath(sil.map(p=>[p[0]+4,p[1]+5]),9,1)}" fill="${ink}" opacity=".12" filter="url(#f-shadow)"/>`+
+      `<path d="${roundPath(sil,9,1)}" fill="#e9dfd1"/><path d="${roundPath(top,9,1)}" fill="#fffaf2"/>`+
+      `<path d="${roundPath(sil,9,1)}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    const n=Math.max(1,s.count|0), W=s.x1-s.x0, H=s.y1-s.y0, cols=Math.max(1,Math.ceil(Math.sqrt(n*W/H))), rows=Math.ceil(n/cols);
+    const ppl=[];
+    for (let i=0;i<n;i++){ const ci=i%cols, ri=Math.floor(i/cols); ppl.push([s.x0+0.6+(W-1.2)*(cols===1?.5:ci/(cols-1)), s.y0+0.6+(H-1.2)*(rows===1?.5:ri/(rows-1))]); }
+    ppl.sort((a,b)=>(a[0]-a[1])-(b[0]-b[1]));
+    ppl.forEach((p,i)=>{ const q=iso(p[0],p[1],10), x=q[0], y=q[1], col=i%2?THEME.nodes.blue.side[1]:THEME.nodes.orange.side[1];
+      body+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="5.5" ry="2.6" fill="${ink}" opacity=".18"/>`+
+        `<path d="M${f(x-5)} ${f(y-1)}Q${f(x-5)} ${f(y-12)} ${f(x)} ${f(y-12)}Q${f(x+5)} ${f(y-12)} ${f(x+5)} ${f(y-1)}Z" fill="${col}" stroke="${ink}" stroke-width="1.2"/>`+
+        `<circle cx="${f(x)}" cy="${f(y-16)}" r="3.7" fill="#f3d9c0" stroke="${ink}" stroke-width="1.2"/>`; });
+    body+=`</g>`;
+    const cx=iso((s.x0+s.x1)/2,(s.y0+s.y1)/2)[0];
+    const lab=labelLines(cx, g.B[1]+16, s.label?[s.label]:[], null);
+    return {body, over:lab.s, poly:sil, bounds:bbox(sil,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom],[cx,g.Dh[1]-22]]), depth:(s.x0+s.x1)/2-(s.y0+s.y1)/2};
+  }
+
+  function rZone(s){
+    const pts=[iso(s.x0,s.y0),iso(s.x1,s.y0),iso(s.x1,s.y1),iso(s.x0,s.y1)];
+    let body=`<path d="${roundPath(pts,9,1)}" fill="${THEME.accent}" fill-opacity=".16" stroke="${THEME.lineStrong}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    let extra=[];
+    if (s.label){
+      const e=iso(s.x1, s.y1-0.8), px=e[0]+0.447*12, py=e[1]+0.894*12;
+      body+=`<text class="zone-label" transform="translate(${f(px)},${f(py)}) rotate(-26.565)" text-anchor="end" dy=".35em">${esc(s.label)}</text>`;
+      const w=textW(s.label,11); extra=[[px,py+8],[px-w*0.894,py+w*0.447+8]];
+    }
+    return {body, over:"", poly:pts, bounds:bbox(pts,extra), depth:-999};
+  }
+
+  function rQueue(s){
+    const d=s.dir||[0,1], col=s.color||THEME.packets.req; let body="", pts=[];
+    for (let i=0;i<s.n;i++){ const q=iso(s.x+d[0]*i*.9, s.y+d[1]*i*.9, 6); pts.push(q);
+      body+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="5.5" fill="${col}" stroke="${THEME.ink}" stroke-width="1.3"/>`; }
+    const b=bbox(pts.length?pts:[iso(s.x,s.y)]); b[0]-=7;b[1]-=7;b[2]+=7;b[3]+=7;
+    return {body:`<g>${body}</g>`, over:"", poly:[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]], bounds:b, depth:s.x-s.y};
+  }
+
+  function rGhost(s){
+    const hf=(s.s||4)/2, g=boxGeom(s.x-hf,s.x+hf,s.y-hf,s.y+hf,s.h||30), sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah];
+    const body=`<g fill="none" stroke="${THEME.muted}" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"><path d="${roundPath(sil,9,1)}" fill="#fff" fill-opacity=".25"/><path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}M${P(g.Bh)}L${P(g.B)}"/></g>`;
+    const cx=iso(s.x,s.y)[0], lab=labelLines(cx, g.B[1]+16, s.label?[s.label]:[], null);
+    return {body, over:lab.s, poly:sil, bounds:bbox(sil,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom]]), depth:s.x-s.y};
+  }
+
+  function rDevice(s){
+    const base=rBlock({type:"block",x:s.x,y:s.y,s:2,h:10,color:"blue",tags:s.tags});
+    const scr=[iso(s.x,s.y-0.9,14),iso(s.x,s.y+0.9,14),iso(s.x,s.y+0.9,32),iso(s.x,s.y-0.9,32)];
+    const body=base.body+`<path d="${roundPath(scr,3,1)}" fill="#dfebf9" stroke="${THEME.ink}" stroke-width="1.6"/>`;
+    const B=iso(s.x+1,s.y-1), cx=iso(s.x,s.y)[0], lab=labelLines(cx,B[1]+16,s.label?[s.label]:[],null);
+    const over=lab.s+tagRow(cx, scr[3][1]-14, s.tags);
+    const poly=base.poly;
+    return {body, over, poly, bounds:bbox(poly.concat(scr),[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom]]), depth:s.x-s.y};
+  }
+
+  const RENDER={block:rBlock, db:rDb, crowd:rCrowd, zone:rZone, queue:rQueue, ghost:rGhost, device:rDevice};
+
+  /* ---------- state ---------- */
+  let svg, stageEl, Lyr={}, gmr, ents={}, links={}, panelSpec=null;
+  let current={entities:{},links:{},flows:[],panel:null}, busy=false, seq=0;
+  let fit={x:-400,y:-300,w:800,h:600}, vb={...fit}, user={z:1,px:0,py:0};
+  let flowsRt=[], packets=[], effects=[], paused=false, last=performance.now();
+
+  function el(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for (const k in (attrs||{})) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+  function init(svgEl){
+    svg=svgEl; stageEl=svg.parentNode;
+    let d="<defs>";
+    for (const [c,v] of Object.entries(THEME.nodes)){
+      d+=`<linearGradient id="top-${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${v.top[0]}"/><stop offset="1" stop-color="${v.top[1]}"/></linearGradient>`;
+      d+=`<linearGradient id="side-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v.side[0]}"/><stop offset="1" stop-color="${v.side[1]}"/></linearGradient>`;
+    }
+    d+=`<filter id="f-shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>`;
+    d+=`<filter id="f-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>`;
+    d+=`<filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>`;
+    [["ink",THEME.ink],["bad",THEME.bad],["gray","#a59c90"],["good",THEME.good]].forEach(([n,c])=>{
+      d+=`<marker id="arr-${n}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8L3 5Z" fill="${c}"/></marker>`; });
+    d+=`<pattern id="iso-grid" width="28" height="14" patternUnits="userSpaceOnUse"><path d="M0 0L28 14M0 14L28 0" stroke="${THEME.line}" stroke-width="1" fill="none" opacity=".6"/></pattern>`;
+    d+=`<radialGradient id="gfade" cx=".5" cy=".5" r=".62"><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>`;
+    d+=`<mask id="gmask" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><rect id="gmr" x="-400" y="-300" width="800" height="600" fill="url(#gfade)"/></mask>`;
+    d+=`<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${THEME.ink}" stroke-width="1.6" opacity=".28"/></pattern>`;
+    d+=`<radialGradient id="spotg"><stop offset="0" stop-color="${THEME.good}" stop-opacity=".5"/><stop offset="1" stop-color="${THEME.good}" stop-opacity="0"/></radialGradient>`;
+    d+="</defs>";
+    svg.innerHTML = d + `<rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#iso-grid)" mask="url(#gmask)"/>`;
+    gmr = svg.querySelector("#gmr");
+    ["floor","links","packets","ents","over","hud"].forEach(n => Lyr[n]=el("g",{class:"layer-"+n},svg));
+    // interactions
+    svg.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); user.z=Math.max(1,Math.min(4,user.z*Math.exp(-e.deltaY*.0015))); if (user.z<=1.001){user.z=1;user.px=0;user.py=0;} applyCam(); }, {passive:false});
+    svg.addEventListener("dblclick", () => { if (user.z>1.01) user={z:1,px:0,py:0}; else user.z=2; applyCam(); });
+    let drag=null;
+    svg.addEventListener("pointerdown", e => { if (user.z<=1.01) return; drag={x:e.clientX,y:e.clientY}; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener("pointermove", e => { if (!drag) return; const [W]=stageSize(), k=vb.w/W; user.px-=(e.clientX-drag.x)*k; user.py-=(e.clientY-drag.y)*k; drag={x:e.clientX,y:e.clientY}; applyCam(); });
+    const endDrag=()=>{drag=null;}; svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
+    addEventListener("keydown", e => { if (e.key==="0" && document.documentElement.dataset.mode==="steps" && !(e.target.closest && e.target.closest("input,textarea"))){ user={z:1,px:0,py:0}; applyCam(); } });
+    if (window.ResizeObserver) new ResizeObserver(()=>{ if (!busy) fit=fitView(computeBounds(current.entities),current.panel); applyCam(); drawPanel(1); }).observe(stageEl);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- camera ---------- */
+  function stageSize(){ const r=svg.getBoundingClientRect(); return [Math.max(200,r.width), Math.max(160,r.height)]; }
+  function computeBounds(specs){
+    let b=[Infinity,Infinity,-Infinity,-Infinity];
+    for (const id in specs){ const s=specs[id]; if (!RENDER[s.type]) continue; const bb=RENDER[s.type](s).bounds; b=[Math.min(b[0],bb[0]),Math.min(b[1],bb[1]),Math.max(b[2],bb[2]),Math.max(b[3],bb[3])]; }
+    return isFinite(b[0]) ? b : [-200,-150,200,150];
+  }
+  function panelW(p){ if (!p) return 0; return Math.max(textW(p.title,12.5)+40, ...(p.lines||[]).map(l=>textW(l,11.5)+28)); }
+  function fitView(b,panel){
+    const [W,H]=stageSize(), padT=74, padB=56, padX=48, padR=panel?Math.min(W*.45,panelW(panel)+36):padX;
+    let z=Math.min(W/(b[2]-b[0]+padX+padR), H/(b[3]-b[1]+padT+padB));
+    z=Math.max(.3,Math.min(1.6,Math.round(z*20)/20));
+    const w=W/z, h=H/z, cx=(b[0]+b[2])/2+(padR-padX)/(2*z), cy=(b[1]+b[3])/2-(padT-padB)/(2*z);
+    return {x:cx-w/2, y:cy-h/2, w, h};
+  }
+  function applyCam(){
+    const [W,H]=stageSize(), w=fit.w/user.z, h=fit.h/user.z;
+    vb={x:fit.x+(fit.w-w)/2+user.px, y:fit.y+(fit.h-h)/2+user.py, w, h};
+    svg.setAttribute("viewBox", `${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}`);
+    gmr.setAttribute("x",f(vb.x)); gmr.setAttribute("y",f(vb.y)); gmr.setAttribute("width",f(vb.w)); gmr.setAttribute("height",f(vb.h));
+    const s=Math.max(vb.w/W, vb.h/H);
+    Lyr.hud.setAttribute("transform", `translate(${f(vb.x-(W*s-vb.w)/2)},${f(vb.y-(H*s-vb.h)/2)}) scale(${s.toFixed(4)})`);
+    stageEl.classList.toggle("zoomed", user.z>1.01);
+  }
+  const lerpFit=(a,b,t)=>({x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t, w:a.w+(b.w-a.w)*t, h:a.h+(b.h-a.h)*t});
+
+  /* ---------- panel (HUD) ---------- */
+  function drawPanel(op){
+    if (!Lyr.hud) return;
+    const s=panelSpec; if (!s){ Lyr.hud.innerHTML=""; return; }
+    const [W,H]=stageSize(), lines=s.lines||[];
+    const w=Math.min(W-24, panelW(s));
+    const h=40+lines.length*18;
+    const x=W-w-14, y=H-h-14;
+    let t=`<g opacity="${f(op*100)/100}" transform="translate(${f(x)},${f(y)})">`+
+      `<rect x="1.5" y="2.5" width="${f(w)}" height="${f(h)}" rx="12" fill="${THEME.ink}"/>`+
+      `<rect width="${f(w)}" height="${f(h)}" rx="12" fill="${THEME.card}" stroke="${THEME.ink}" stroke-width="1.5"/>`+
+      `<rect x="14" y="13" width="9" height="9" rx="2" fill="${THEME.accent2}" stroke="${THEME.ink}" stroke-width="1.2"/>`+
+      `<text x="30" y="22" style="font:800 12.5px var(--mono)" fill="${THEME.ink}">${esc(s.title)}</text>`;
+    lines.forEach((l,i)=>{ t+=`<text x="14" y="${46+i*18}" style="font:500 11.5px var(--mono)" fill="${THEME.ink2}">${esc(l)}</text>`; });
+    Lyr.hud.innerHTML=t+"</g>";
+  }
+
+  /* ---------- entities ---------- */
+  function draw(id, spec){
+    let e=ents[id];
+    if (!e){ e=ents[id]={g:el("g",{},spec.type==="zone"?Lyr.floor:Lyr.ents), o:el("g",{},Lyr.over), fx:{}}; }
+    e.spec=spec; e.r=RENDER[spec.type](spec);
+    e.g.innerHTML=e.r.body; e.o.innerHTML=e.r.over||"";
+  }
+  function setFx(e, o){
+    o=o||{}; const dz=o.dz||0, sink=o.sink||0, op=o.op==null?1:o.op, lab=o.lab==null?1:o.lab;
+    const t=`translate(0,${f(sink-dz)})`;
+    e.g.setAttribute("transform",t); e.o.setAttribute("transform",t);
+    e.g.style.opacity=op; e.o.style.opacity=op*lab;
+  }
+  function removeEnt(id){ const e=ents[id]; if (!e) return; e.g.remove(); e.o.remove(); delete ents[id]; }
+  function sortDepth(){ Object.values(ents).filter(e=>e.g.parentNode===Lyr.ents).sort((a,b)=>a.r.depth-b.r.depth).forEach(e=>Lyr.ents.appendChild(e.g)); }
+  function lerpSpec(a,b,t){
+    const o={};
+    for (const k in b){ const va=a[k], vb2=b[k];
+      if (typeof vb2==="number" && typeof va==="number") o[k]=va+(vb2-va)*t;
+      else if (Array.isArray(vb2) && Array.isArray(va) && va.length===vb2.length && vb2.every(v=>typeof v==="number") && va.every(v=>typeof v==="number")) o[k]=vb2.map((v,i)=>va[i]+(v-va[i])*t);
+      else o[k]=(t<.5 && k in a) ? va : vb2; }
+    for (const k in a) if (!(k in b) && t<.5) o[k]=a[k];
+    return o;
+  }
+  function nonNumDiff(a,b){
+    for (const k of new Set([...Object.keys(a),...Object.keys(b)])){
+      if (typeof a[k]==="number" && typeof b[k]==="number") continue;
+      if (JSON.stringify(a[k])!==JSON.stringify(b[k])) return true; }
+    return false;
+  }
+
+  /* ---------- links ---------- */
+  function center(id){ const e=ents[id]; if (!e) return null; const s=e.spec; if (s.type==="zone"||s.type==="crowd") return [(s.x0+s.x1)/2,(s.y0+s.y1)/2,0]; return [s.x,s.y,s.z!=null?s.z+(s.h??34)/2:0]; }
+  function segInt(p,p2,a,b){
+    const r=[p2[0]-p[0],p2[1]-p[1]], s=[b[0]-a[0],b[1]-a[1]], den=r[0]*s[1]-r[1]*s[0];
+    if (Math.abs(den)<1e-9) return null;
+    const q=[a[0]-p[0],a[1]-p[1]], t=(q[0]*s[1]-q[1]*s[0])/den, u=(q[0]*r[1]-q[1]*r[0])/den;
+    return (t>=0&&t<=1&&u>=0&&u<=1) ? t : null;
+  }
+  function clipOut(inside,toward,poly){
+    let bt=2; for (let i=0;i<poly.length;i++){ const t=segInt(inside,toward,poly[i],poly[(i+1)%poly.length]); if (t!=null && t<bt) bt=t; }
+    return bt<=1 ? [inside[0]+(toward[0]-inside[0])*bt, inside[1]+(toward[1]-inside[1])*bt] : null;
+  }
+  function inPoly(pt,poly){ let c=false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i],b=poly[j]; if ((a[1]>pt[1])!==(b[1]>pt[1]) && pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
+  function linkPts(spec){
+    const raw=(spec.pts&&spec.pts.length)?spec.pts:[spec.from,spec.to];
+    const gp=raw.map(p=>{ if (Array.isArray(p)){ const a=center(p[0]), b=center(p[1]); return a&&b?[a[0],b[1],b[2]]:null; } return center(p); });
+    if (gp.some(p=>!p)) return null;
+    const sp=gp.map(p=>iso(p[0],p[1],p[2]||0));
+    const pf=ents[spec.from]&&ents[spec.from].r.poly, pt=ents[spec.to]&&ents[spec.to].r.poly;
+    if (pf && sp.length>=2){ const q=clipOut(sp[0],sp[1],pf); if (q) sp[0]=q; }
+    if (pt && sp.length>=2){ const n=sp.length, q=clipOut(sp[n-1],sp[n-2],pt); if (q) sp[n-1]=q; }
+    return sp;
+  }
+  function buildLink(id,spec){
+    const g=el("g",{},Lyr.links), st=spec.style||"solid";
+    const path=el("path",{class:"link link-"+st},g), lab=el("g",{},g);
+    const l={id,spec,g,path,lab,len:0}; links[id]=l; updateLinkGeom(l); return l;
+  }
+  function updateLinkGeom(l){
+    const sp=linkPts(l.spec); if (!sp){ l.path.setAttribute("d",""); l.len=0; return; }
+    l.path.setAttribute("d", roundPath(sp,9,false)); l.len=l.path.getTotalLength(); placeLabel(l);
+  }
+  function placeLabel(l){
+    if (!l.spec.label || !l.len){ l.lab.innerHTML=""; return; }
+    const m=l.path.getPointAtLength(l.len/2), a=l.path.getPointAtLength(Math.max(0,l.len/2-2)), b=l.path.getPointAtLength(Math.min(l.len,l.len/2+2));
+    let tx=b.x-a.x, ty=b.y-a.y; const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+    const cands=[[m.x-ty*14,m.y+tx*14],[m.x+ty*14,m.y-tx*14]].sort((p,q)=>p[1]-q[1]);
+    const polys=Object.values(ents).filter(e=>e.spec.type!=="zone").map(e=>e.r.poly);
+    const pick=cands.find(c=>!polys.some(p=>inPoly(c,p)))||cands[0];
+    const tone=l.spec.style==="cut"?"red":l.spec.style==="beat"?"green":"paper";
+    l.lab.innerHTML=pill(pick[0],pick[1],l.spec.label,tone);
+  }
+  function setMarkers(l){
+    const h=l.spec.heads||"end", st=l.spec.style||"solid";
+    const m=`url(#arr-${st==="cut"?"bad":st==="off"?"gray":st==="beat"?"good":"ink"})`;
+    if (h!=="none") l.path.setAttribute("marker-end",m);
+    if (h==="both") l.path.setAttribute("marker-start",m);
+  }
+  function finishLink(l){ l.path.style.strokeDasharray=""; l.path.style.strokeDashoffset=""; setMarkers(l); l.lab.style.opacity=1; l.g.style.opacity=1; }
+  function removeLink(id){ const l=links[id]; if (!l) return; l.g.remove(); delete links[id]; }
+
+  /* ---------- packets ---------- */
+  function shapeFor(kind){
+    const c=THEME.packets[kind]||THEME.packets.req, ink=THEME.ink;
+    if (kind==="heavy") return `<rect x="-6" y="-6" width="12" height="12" rx="2.5" fill="${c}" stroke="${ink}" stroke-width="1.3"/>`;
+    if (kind==="write"||kind==="msg"||kind==="poison") return `<rect x="-3.6" y="-3.6" width="7.2" height="7.2" rx="1.5" fill="${c}" stroke="${ink}" stroke-width="1.2"/>`;
+    if (kind==="ping") return `<circle r="4.3" fill="#fff" stroke="${THEME.good}" stroke-width="2"/>`;
+    return `<circle r="4.3" fill="${c}" stroke="${ink}" stroke-width="1.3"/>`;
+  }
+  function startFlows(sc){ flowsRt=(sc.flows||[]).map(fl=>({fl,acc:.7,rr:0,pi:0})); }
+  function stopFlows(){ flowsRt=[]; packets.forEach(p=>p.el.remove()); packets=[]; effects.forEach(e=>e.g.remove()); effects=[]; }
+  function spawn(rt){
+    const fl=rt.fl, segs=[];
+    for (const r of fl.route){
+      if (Array.isArray(r)){
+        let i=0;
+        if (fl.pick==="weights" && fl.weights && fl.weights.length===r.length){ const tot=fl.weights.reduce((a,b)=>a+b,0); let x=Math.random()*tot; while (i<r.length-1 && (x-=fl.weights[i])>0) i++; }
+        else i=rt.rr++ % r.length;
+        segs.push(r[i]);
+      } else segs.push(r);
+    }
+    if (segs.some(id=>!links[id]||!links[id].len)) return;
+    const kind=fl.pattern&&fl.pattern.length ? fl.pattern[rt.pi++ % fl.pattern.length] : (fl.kind||"req");
+    const g=el("g",{class:"pkt"},Lyr.packets); g.innerHTML=shapeFor(kind); g.style.opacity=0;
+    packets.push({fl,segs,i:0,d:0,back:false,hide:0,wait:0,kind,el:g});
+  }
+  function fx(pt,ok){
+    const g=el("g",{transform:`translate(${f(pt.x)},${f(pt.y)})`},Lyr.packets);
+    g.innerHTML = ok ? `<circle r="4" fill="none" stroke="${THEME.good}" stroke-width="2"/>` : `<path d="M-5 -5L5 5M5 -5L-5 5" stroke="${THEME.bad}" stroke-width="2.6" stroke-linecap="round"/>`;
+    effects.push({g,t:0,dur:ok?.45:.65,ok});
+  }
+  function kill(j){ packets[j].el.remove(); packets.splice(j,1); }
+  function stepPackets(dt){
+    for (const rt of flowsRt){ rt.acc+=dt*rt.fl.rate; while (rt.acc>=1){ rt.acc-=1; spawn(rt); } }
+    for (let j=packets.length-1;j>=0;j--){
+      const p=packets[j], l=links[p.segs[p.i]];
+      if (!l || !l.len){ kill(j); continue; }
+      if (p.wait>0){ p.wait-=dt; continue; }
+      const k={heavy:.7,ping:.85,slow:.32}[p.kind]||1;
+      if (p.hide>0){ p.hide-=dt; p.el.style.opacity=0; } else p.el.style.opacity=1;
+      p.d+=155*(p.fl.speed||1)*k*dt;
+      if (p.d>=l.len){
+        if (!p.back){
+          const endPt=l.path.getPointAtLength(l.len);
+          if (l.spec.fail && Math.random()<l.spec.fail){ fx(endPt,false); kill(j); continue; }
+          if (p.i<p.segs.length-1){ p.i++; p.d=0; p.hide=.16; continue; }
+          fx(endPt,true);
+          if (p.fl.bounce){ p.back=true; p.d=0; p.wait=p.fl.hold||0; p.kind="res"; p.el.innerHTML=shapeFor("res"); continue; }
+          kill(j); continue;
+        } else {
+          if (p.i>0){ p.i--; p.d=0; p.hide=.16; continue; }
+          fx(l.path.getPointAtLength(0),true); kill(j); continue;
+        }
+      }
+      const dd=p.back ? l.len-p.d : p.d, pt=l.path.getPointAtLength(Math.max(0,Math.min(l.len,dd)));
+      p.el.setAttribute("transform",`translate(${f(pt.x)},${f(pt.y)})`);
+    }
+  }
+  function stepFx(dt){
+    for (let i=effects.length-1;i>=0;i--){
+      const e=effects[i]; e.t+=dt; const k=Math.min(1,e.t/e.dur);
+      if (e.ok){ const c=e.g.firstChild; c.setAttribute("r",f(4+12*k)); c.setAttribute("opacity",f((1-k)*100)/100); }
+      else { e.g.setAttribute("opacity", k<.6?1:f((1-(k-.6)/.4)*100)/100); e.g.firstChild.setAttribute("transform",`scale(${f((.6+.6*Math.min(1,k*3))*100)/100})`); }
+      if (k>=1){ e.g.remove(); effects.splice(i,1); }
+    }
+  }
+  function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if (!paused) stepPackets(dt); stepFx(dt); requestAnimationFrame(loop); }
+
+  /* ---------- transitions ---------- */
+  function tween(dur, fn, my){
+    return new Promise(res=>{ const t0=performance.now();
+      function fr(now){ if (my!==seq){ res(false); return; } const t=Math.min(1,(now-t0)/dur); fn(t); if (t<1) requestAnimationFrame(fr); else res(true); }
+      requestAnimationFrame(fr); });
+  }
+  function norm(sc){
+    const o={entities:{},links:{},flows:[],panel:null}; if (!sc) return o;
+    for (const [id,e] of Object.entries(sc.entities||{})){ if (e.type==="panel"){ if (!o.panel) o.panel=e; } else if (RENDER[e.type]) o.entities[id]=e; }
+    o.links=sc.links||{}; o.flows=sc.flows||[]; return o;
+  }
+  function applyInstantN(sc){
+    for (const id of Object.keys(ents)) if (!sc.entities[id] || sc.entities[id].type!==ents[id].spec.type) removeEnt(id);
+    for (const [id,s] of Object.entries(sc.entities)){ draw(id,s); setFx(ents[id],{}); }
+    sortDepth();
+    for (const id of Object.keys(links)) removeLink(id);
+    for (const [id,s] of Object.entries(sc.links)) finishLink(buildLink(id,s));
+    panelSpec=sc.panel; drawPanel(1);
+    fit=fitView(computeBounds(sc.entities),sc.panel); applyCam();
+    current=sc;
+  }
+  function spotlight(ids){
+    ids.forEach(id=>{ const e=ents[id]; if (!e || e.spec.type==="zone" || e.spec.z>0) return; const c=center(id); if (!c) return; const q=iso(c[0],c[1]);
+      const s=el("ellipse",{cx:f(q[0]),cy:f(q[1]),rx:60,ry:30,fill:"url(#spotg)",class:"spot"},Lyr.floor); setTimeout(()=>s.remove(),1600); });
+  }
+  async function goTo(raw, opts){
+    opts=opts||{};
+    const sc=norm(raw), my=++seq;
+    if (busy) applyInstantN(current);
+    const prevEmpty=!Object.keys(ents).length;
+    current=sc; stopFlows();
+    if (opts.instant || RM.matches){ applyInstantN(sc); busy=false; startFlows(sc); return; }
+    busy=true;
+    const N=sc.entities;
+    const ex=Object.keys(ents).filter(id=>!N[id] || N[id].type!==ents[id].spec.type);
+    const en=Object.keys(N).filter(id=>!ents[id] || ents[id].spec.type!==N[id].type);
+    const ch=Object.keys(N).filter(id=>ents[id] && ents[id].spec.type===N[id].type && JSON.stringify(ents[id].spec)!==JSON.stringify(N[id]));
+    const lx=Object.keys(links).filter(id=>!sc.links[id] || JSON.stringify(links[id].spec)!==JSON.stringify(sc.links[id]));
+    const ln=Object.keys(sc.links).filter(id=>!links[id] || lx.includes(id));
+    const panelChanged=JSON.stringify(panelSpec)!==JSON.stringify(sc.panel);
+    const toFit=fitView(computeBounds(N),sc.panel);
+    if (prevEmpty){ fit=toFit; applyCam(); }
+    // 1) exit
+    if (ex.length || lx.length){
+      const exE=ex.map(id=>ents[id]), exL=lx.map(id=>links[id]);
+      if (!await tween(420, t=>{ const e=EASE.inOut(t); exE.forEach(x=>setFx(x,{op:1-e,sink:18*e})); exL.forEach(l=>l.g.style.opacity=1-e); }, my)) return;
+      ex.forEach(removeEnt); lx.forEach(removeLink);
+    }
+    // 2) change + camera
+    const startFit={...fit};
+    const camMove=Math.abs(startFit.x-toFit.x)+Math.abs(startFit.y-toFit.y)+Math.abs(startFit.w-toFit.w)>0.5;
+    if (ch.length || panelChanged || camMove){
+      const from={}, nd={}; ch.forEach(id=>{ from[id]=ents[id].spec; nd[id]=nonNumDiff(from[id],N[id]); });
+      let swapped=false;
+      if (!await tween(820, t=>{ const e=EASE.inOut(t);
+        ch.forEach(id=>{ draw(id, lerpSpec(from[id],N[id],e)); setFx(ents[id],{lab:nd[id]?Math.abs(1-2*t)*.85+.15:1}); });
+        Object.values(links).forEach(updateLinkGeom);
+        if (panelChanged){ if (t>=.5 && !swapped){ panelSpec=sc.panel; swapped=true; } drawPanel(Math.abs(1-2*t)); }
+        fit=lerpFit(startFit,toFit,e); applyCam(); }, my)) return;
+      ch.forEach(id=>{ draw(id,N[id]); setFx(ents[id],{}); });
+      Object.values(links).forEach(updateLinkGeom);
+      panelSpec=sc.panel; drawPanel(1); fit=toFit; applyCam(); sortDepth();
+    }
+    // 3) enter
+    if (en.length){
+      en.forEach(id=>{ draw(id,N[id]); setFx(ents[id],{op:0,dz:120}); }); sortDepth();
+      const total=680+130*(en.length-1);
+      if (!await tween(total, t=>{ const el2=t*total; en.forEach((id,i)=>{ const lt=Math.max(0,Math.min(1,(el2-130*i)/680)); setFx(ents[id],{op:Math.min(1,lt*2.2),dz:120*(1-EASE.back(lt))}); }); }, my)) return;
+      en.forEach(id=>setFx(ents[id],{}));
+      Object.values(links).forEach(updateLinkGeom);
+    }
+    // 4) new links
+    if (ln.length){
+      const ls=ln.map(id=>buildLink(id,sc.links[id]));
+      ls.forEach(l=>{ l.path.style.strokeDasharray=`${l.len} ${l.len}`; l.path.style.strokeDashoffset=l.len; l.lab.style.opacity=0; });
+      if (!await tween(560, t=>{ const e=EASE.out(t); ls.forEach(l=>{ l.path.style.strokeDashoffset=l.len*(1-e); if (t>=.97) setMarkers(l); l.lab.style.opacity=Math.max(0,(t-.6)/.4); }); }, my)) return;
+      ls.forEach(finishLink);
+    }
+    busy=false; startFlows(sc); spotlight(en.concat(ch));
+  }
+  function replay(prevRaw, curRaw){ seq++; busy=false; stopFlows(); applyInstantN(norm(prevRaw)); goTo(curRaw); }
+  return { init, goTo, replay, setPaused:b=>{paused=!!b;}, isPaused:()=>paused };
+})();
+
+/* ================= APP (lesson-agnostic) ================= */
+const App = (function(){
+  const Ls=LESSON, N=Ls.steps.length, $=s=>document.querySelector(s);
+  const RM=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)").matches:false;
+  const state={step:0, done:false, paused:RM, activeControls:new Set()};
+  const QKEY="tutor:quiz:"+Ls.id, LET="ABCDEFG";
+  const loadJSON=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
+  let answers=loadJSON(QKEY,{});
+  const saveAnswers=()=>store(QKEY,JSON.stringify(answers));
+  const correctIdx=q=>q.options.findIndex(o=>o.correct);
+  const CHAP={setup:"배경",problem:"문제",solution:"해결",technique:"기법",tradeoff:"트레이드오프",insight:"통찰",recap:"정리"};
+  const CALL={tip:"팁",warn:"주의",insight:"핵심",next:"다음"};
+  const LEVEL={beginner:"입문",intermediate:"중급",advanced:"고급"};
+  const EMPTY={entities:{},links:{},flows:[]};
+  let prevStep=null, shownM={}, openCh=new Set();
+
+  function store(k,v){ try{ if (v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+  const HREF=n=>`#${Ls.id}-${n+1}`;
+  function parse(h){ if (!h) return null; let m=h.match(/^#\/([^/]+)\/(\d+)$/); if (m && m[1]===Ls.id) return +m[2]-1; m=h.match(/^#(.+)-(\d+)$/); if (m && m[1]===Ls.id) return +m[2]-1; return null; }
+  function readHash(){ const n=parse(location.hash); return (n!=null && n>=0 && n<N) ? n : null; }
+  function loadLast(){ const n=parse(store("tutor:last")); return n==null?0:Math.max(0,Math.min(N-1,n)); }
+  function go(n){ n=Math.max(0,Math.min(N-1,n)); location.hash=HREF(n); }
+  function sceneFor(){
+    const st=Ls.steps[state.step]; let sc=st.scene; const me=Object.assign({},st.metrics);
+    if (st.quiz && st.quiz.reveal && answers["s"+state.step]!=null){ sc=st.quiz.reveal.scene; if (st.quiz.reveal.metrics) Object.assign(me,st.quiz.reveal.metrics); }
+    (st.controls||[]).forEach(c=>{ if (state.activeControls.has(c.id)){ sc=c.patch.scene; if (c.patch.metrics) Object.assign(me,c.patch.metrics); } });
+    return {sc,me};
+  }
+  let engineOn=false;
+  function route(){
+    const n=readHash();
+    if (n==null){
+      document.documentElement.dataset.mode="text"; Engine.setPaused(true);
+      $("#modeSteps").href=HREF(loadLast());
+      const id=location.hash.slice(1), t=id&&document.getElementById(id); if (t) t.scrollIntoView();
+      return;
+    }
+    document.documentElement.dataset.mode="steps";
+    if (!engineOn){ Engine.init($("#svg")); engineOn=true; }
+    Engine.setPaused(state.paused);
+    onHash();
+  }
+  function onHash(){
+    const n=readHash();
+    const dir=prevStep==null?0:Math.sign(n-prevStep);
+    if (n!==prevStep) state.activeControls.clear();
+    state.step=n;
+    const {sc,me}=sceneFor();
+    Engine.goTo(sc); updateStage(sc);
+    renderTimeline(); renderGuide(dir); renderControls(); renderMetrics(me); renderGoals(); renderTree(); save();
+    prevStep=n;
+    $("#modeText").href=`#${Ls.id}-text-${n+1}`; $("#modeSteps").href=HREF(n);
+    document.documentElement.classList.remove("drawer-open");
+  }
+  function save(){
+    store("tutor:last", location.hash);
+    let done=[]; try{ done=JSON.parse(store("tutor:done")||"[]"); }catch(e){ done=[]; }
+    if (state.step===N-1 && !done.includes(Ls.id)){ done.push(Ls.id); store("tutor:done", JSON.stringify(done)); }
+    state.done=done.includes(Ls.id);
+  }
+  function level(m,v){
+    if (typeof v!=="number" || (m.good==null && m.bad==null)) return "none";
+    if (m.higherIsBetter){ if (m.good!=null && v>=m.good) return "good"; if (m.bad!=null && v<=m.bad) return "bad"; return "warn"; }
+    if (m.good!=null && v<=m.good) return "good"; if (m.bad!=null && v>=m.bad) return "bad"; return "warn";
+  }
+  const fmt=v=>v==null?"–":typeof v==="number"?(Number.isInteger(v)?String(v):v.toFixed(1)):String(v);
+  function countUp(node,a,b){
+    cancelAnimationFrame(node._raf);
+    if (typeof a!=="number" || typeof b!=="number" || RM){ node.textContent=fmt(b); return; }
+    const t0=performance.now(), int=Number.isInteger(a)&&Number.isInteger(b);
+    const fr=now=>{ const t=Math.min(1,(now-t0)/900), e=1-Math.pow(1-t,3), v=a+(b-a)*e; node.textContent=int?String(Math.round(v)):v.toFixed(1); if (t<1) node._raf=requestAnimationFrame(fr); };
+    node._raf=requestAnimationFrame(fr);
+  }
+  function renderMetrics(me){
+    const box=$("#metrics");
+    if (!box.children.length) Ls.metrics.forEach(m=>{ const d=document.createElement("div"); d.className="metric"; d.dataset.key=m.key; d.innerHTML=`<div class="k">${m.label}</div><div class="v"><span class="num">–</span><small>${m.unit||""}</small></div>`; box.appendChild(d); });
+    Ls.metrics.forEach(m=>{
+      const elx=box.querySelector(`[data-key="${m.key}"]`), v=me[m.key]===undefined?null:me[m.key], old=shownM[m.key];
+      elx.dataset.level=level(m,v);
+      if (m.key in shownM && JSON.stringify(old)!==JSON.stringify(v)){ elx.classList.remove("flash"); void elx.offsetWidth; elx.classList.add("flash"); }
+      countUp(elx.querySelector(".num"), old, v);
+      elx.querySelector("small").style.display=v==null?"none":"";
+      shownM[m.key]=v;
+    });
+  }
+  function renderTimeline(){
+    const tl=$("#timeline");
+    if (!tl.children.length){
+      tl.style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
+      const rail=document.createElement("div"); rail.className="tl-rail"; rail.style.left=rail.style.right=(100/(2*N))+"%"; rail.innerHTML="<i></i>"; tl.appendChild(rail);
+      Ls.steps.forEach((s,i)=>{ const b=document.createElement("button"); b.className="tl-step"; b.title=s.title; b.innerHTML=`<span class="tl-dot">${i+1}</span><span class="tl-lab">${s.short}</span>`; b.onclick=e=>{ go(i); }; tl.appendChild(b); });
+    }
+    tl.querySelectorAll(".tl-step").forEach((b,i)=>{ b.classList.toggle("is-done",i<state.step); b.classList.toggle("is-current",i===state.step); });
+    tl.querySelector(".tl-rail i").style.width=(N>1?state.step/(N-1)*100:0)+"%";
+  }
+  function quizHTML(q,key,label){
+    const a=answers[key], done=a!=null&&q.options[a], ci=correctIdx(q);
+    let h=`<div class="quiz" data-key="${key}">`+(label?`<p class="quiz-label">${label}</p>`:"")+`<p class="quiz-q">${q.q}</p><div class="quiz-opts" role="group" aria-label="보기">`;
+    q.options.forEach((o,i)=>{ const cls=done?(i===ci?(i===a?" is-right":" is-answer"):(i===a?" is-wrong":"")):""; h+=`<button class="opt${cls}" data-i="${i}"${done?" disabled":""}><b>${LET[i]}</b> ${o.text}</button>`; });
+    h+=`</div><div class="quiz-fb" role="status" aria-live="polite">`;
+    if (done){ const ok=a===ci; h+=`<p class="verdict">${ok?"정답!":"아쉽다. 정답은 "+LET[ci]+"."}</p>`+(q.options[a].why?`<p>${LET[a]}: ${q.options[a].why}</p>`:"")+(!ok&&q.options[ci].why?`<p>${LET[ci]}: ${q.options[ci].why}</p>`:"")+(q.explain?`<p>${q.explain}</p>`:"")+`<button class="btn retry" data-retry="${key}">다시 풀기</button>`; }
+    return h+`</div></div>`;
+  }
+  function reviewList(i){
+    const st=Ls.steps[i], list=(st.review||[]).map((q,j)=>({q,key:`s${i}r${j}`}));
+    if (i===0 && Ls.prevId){ const bank=loadJSON("tutor:bank:"+Ls.prevId,[]), pa=loadJSON("tutor:quiz:"+Ls.prevId,{});
+      bank.filter(b=>pa[b.key]!=null && pa[b.key]!==correctIdx(b)).slice(0,2).forEach(b=>list.push({q:b,key:"p_"+b.key,wrong:true})); }
+    return list;
+  }
+  function quizBlock(st,i){
+    let h=st.quiz?quizHTML(st.quiz,"s"+i,"예측 문제 — 먼저 고르면 그림에서 정답이 열린다"):"";
+    const rv=reviewList(i);
+    if (rv.length) h+=`<div class="review"><h4>${i===0?"지난 레슨 복습":"더 풀어 보기"}</h4>${rv.map(r=>quizHTML(r.q,r.key,r.wrong?"지난번에 틀린 문제":"")).join("")}</div>`;
+    return h;
+  }
+  function bindQuiz(){
+    $("#guideCard").querySelectorAll(".quiz .opt").forEach(b=>b.onclick=()=>{ const key=b.closest(".quiz").dataset.key; answers[key]=+b.dataset.i; saveAnswers(); afterAnswer(key); });
+    $("#guideCard").querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{ const key=b.dataset.retry; delete answers[key]; saveAnswers(); afterAnswer(key); });
+  }
+  function afterAnswer(key){
+    const top=$("#guideScroll").scrollTop;
+    if (key==="s"+state.step){ const {sc,me}=sceneFor(); Engine.goTo(sc); renderMetrics(me); updateStage(sc); }
+    renderGuide(null); $("#guideScroll").scrollTop=top; renderGoals(); renderTree();
+    const f=$(`#guideCard [data-key="${key}"] .retry`)||$(`#guideCard [data-key="${key}"] .opt`); if (f) f.focus({preventScroll:true});
+  }
+  function updateStage(sc){
+    $("#legend").style.display=(sc.flows&&sc.flows.length)?"":"none";
+    const st=Ls.steps[state.step], pn=Object.values(sc.entities||{}).find(e=>e.type==="panel");
+    $("#svg").setAttribute("aria-label", st.title+(pn?" — "+pn.title+": "+(pn.lines||[]).join(", "):""));
+  }
+  function renderGuide(dir){
+    const st=Ls.steps[state.step], next=Ls.steps[state.step+1], recap=st.chapter==="recap";
+    const body=st.body.map(p=>/^\s*<(ul|ol)/.test(p)?p:`<p>${p}</p>`).join("");
+    const ch=(st.changes||[]).map(c=>{ const k=c[0], op=k==="+"?"add":k==="-"?"del":"mod"; return `<li><span class="op ${op}">${k==="-"?"−":k}</span><span>${c.slice(2)}</span></li>`; }).join("");
+    $("#guideCard").innerHTML=
+      `<div class="g-anim" style="--dx:${dir*36}px">`+
+      `<div class="g-meta"><span>스텝 ${state.step+1}/${N}</span><span class="badge" style="background:${THEME.chapters[st.chapter]};${recap?"color:"+THEME.paper:""}">${CHAP[st.chapter]||st.chapter}</span></div>`+
+      `<h2 class="g-title">${st.title}</h2><div class="g-body">${body}</div>`+
+      (st.callout?`<div class="callout" data-kind="${st.callout.kind}"><span class="ck">${CALL[st.callout.kind]||""}</span>${st.callout.text}</div>`:"")+
+      quizBlock(st,state.step)+
+      (ch?`<ul class="changes">${ch}</ul>`:"")+
+      `</div>`;
+    if (dir===null) $("#guideCard .g-anim").classList.remove("g-anim"); else $("#guideScroll").scrollTop=0;
+    bindQuiz();
+    $("#prevBtn").disabled=state.step===0 && !Ls.prev;
+    $("#prevBtn").textContent=state.step===0&&Ls.prev?"← 이전 레슨":"← 뒤로";
+    $("#nextBtn").textContent=next?"다음: "+next.short+" →":(Ls.next?"다음 레슨: "+Ls.next.title+" →":(state.done?"레슨 완료 ✓":"레슨 완료"));
+  }
+  function goalState(g){
+    const ss=g.steps||[g.step], qs=ss.filter(i=>Ls.steps[i]&&Ls.steps[i].quiz);
+    if (!qs.length) return state.step>=g.step?"ok":"";
+    let any=false, bad=false, all=true;
+    qs.forEach(i=>{ const a=answers["s"+i]; if (a==null){ all=false; return; } any=true; if (a!==correctIdx(Ls.steps[i].quiz)){ bad=true; all=false; } });
+    return bad?"no":all?"ok":"";
+  }
+  function renderGoals(){
+    $("#goals").innerHTML=`<h4>학습 목표 <small style="font-weight:400;text-transform:none;letter-spacing:0">(문제를 맞혀야 체크)</small></h4><ul>${Ls.goals.map(g=>{ const r=goalState(g); return `<li class="${r==="ok"?"is-done":r==="no"?"is-wrong":""}"><span class="cb" aria-label="${r==="ok"?"달성":r==="no"?"다시 풀기 필요":"아직"}">${r==="ok"?"✓":r==="no"?"✗":""}</span><span>${g.text}</span></li>`; }).join("")}</ul>`;
+  }
+  function renderControls(){
+    const box=$("#controls"), cs=Ls.steps[state.step].controls||[];
+    box.innerHTML="";
+    cs.forEach(c=>{ const b=document.createElement("button"); b.className="btn"+(state.activeControls.has(c.id)?" is-on":" primary"); b.textContent=(state.activeControls.has(c.id)?"● ":"○ ")+c.label;
+      b.onclick=e=>{ if (state.activeControls.has(c.id)) state.activeControls.delete(c.id); else state.activeControls.add(c.id); const {sc,me}=sceneFor(); Engine.goTo(sc); renderMetrics(me); updateStage(sc); renderControls(); };
+      box.appendChild(b); });
+  }
+  function renderTree(){
+    const tree=$("#tree");
+    tree.innerHTML=Ls.course.chapters.map(c=>{ const has=c.lessons.some(l=>l.id===Ls.id); if (has) openCh.add(c.id);
+      return `<div class="chap${openCh.has(c.id)?" open":""}" data-id="${c.id}"><button class="chap-h"><span class="num">${c.num}</span><span>${c.title}</span><span class="car">›</span></button><div class="chap-b"><div><ul>${c.lessons.map(l=>l.id===Ls.id?`<li class="is-current">${l.title}</li>`:l.href?`<li class="has-link"><a href="${l.href}">${l.title} →</a></li>`:`<li>${l.title}</li>`).join("")}</ul></div></div></div>`; }).join("");
+    tree.querySelectorAll(".chap-h").forEach(b=>b.onclick=()=>{ const c=b.parentNode, id=c.dataset.id; c.classList.toggle("open"); if (c.classList.contains("open")) openCh.add(id); else openCh.delete(id); });
+    const pct=state.done?100:Math.round((state.step+1)/N*100);
+    $("#progBar").style.width=pct+"%"; const qi=Ls.steps.map((s,i)=>s.quiz?i:-1).filter(i=>i>=0), right=qi.filter(i=>answers["s"+i]===correctIdx(Ls.steps[i].quiz)).length;
+    $("#progTxt").textContent=`${state.step+1}/${N} 스텝 · 정답 ${right}/${qi.length}${state.done?" · 완료":""}`;
+  }
+  function togglePause(){ state.paused=!state.paused; Engine.setPaused(state.paused); $("#pauseBtn").textContent=state.paused?"▶ 재생":"❚❚ 일시정지"; $("#pauseBtn").classList.toggle("is-on",state.paused); }
+  function replay(){ const prev=state.step>0?Ls.steps[state.step-1].scene:EMPTY; Engine.replay(prev, sceneFor().sc); }
+  function setLayout(){ const w=innerWidth, h=innerHeight; document.documentElement.dataset.layout=(w>=1200&&h>=560)?"desktop":(w>=960&&h>=600)?"tablet":"stack"; }
+  function init(){
+    for (const k of ["paper","sheet","card","stage","line","lineStrong","ink","ink2","muted","accent","accent2","good","warn","bad"]) document.documentElement.style.setProperty("--"+k, THEME[k]);
+    setLayout(); addEventListener("resize", setLayout);
+    document.title=Ls.title+" | 클라우드 보안 레슨";
+    $("#lTitle").textContent=Ls.title; $("#lSummary").textContent=Ls.summary;
+    $("#lChips").innerHTML=`<span class="chip-t">⏱ ${Ls.minutes}분</span><span class="chip-t">${LEVEL[Ls.level]||Ls.level}</span><span class="chip-t">${N}스텝</span>`;
+    const ch=Ls.course.chapters.find(c=>c.lessons.some(l=>l.id===Ls.id)), ls=ch&&ch.lessons.find(l=>l.id===Ls.id);
+    $("#crumb").textContent=ch?`${Ls.course.title} / ${ch.num}. ${ch.title} / ${ls.title}`:Ls.course.title;
+    $("#legend").innerHTML=Ls.legend.map(l=>{ const c=THEME.packets[l.kind]||"#ccc", sq=["heavy","write","msg","poison"].includes(l.kind); return `<span><b class="${sq?"sq":""}" style="background:${c};${l.kind==="ping"?"border-color:"+THEME.good:""}"></b>${l.label}</span>`; }).join("");
+    $("#prevBtn").onclick=e=>{ if (state.step===0 && Ls.prev) location.href=Ls.prev.href; else go(state.step-1); };
+    $("#nextBtn").onclick=e=>{ if (state.step<N-1) go(state.step+1); else { save(); if (Ls.next) location.href=Ls.next.href; else { e.currentTarget.textContent="레슨 완료 ✓"; renderTree(); } } };
+    if (Ls.glossary && Ls.glossary.length) $("#glossary").innerHTML=`<details class="gloss" open><summary>용어 풀이</summary><dl>${Ls.glossary.map(g=>`<dt>${g.term}</dt><dd>${g.def}</dd>`).join("")}</dl></details>`; else $("#glossary").remove();
+    $("#replayBtn").onclick=e=>{ replay(); };
+    $("#pauseBtn").onclick=e=>{ togglePause(); };
+    $("#drawerBtn").onclick=()=>document.documentElement.classList.toggle("drawer-open");
+    addEventListener("keydown", e=>{
+      if (e.target.closest && e.target.closest("input,textarea")) return;
+      if (document.documentElement.dataset.mode!=="steps") return;
+      if (e.key==="ArrowRight"){ e.preventDefault(); go(state.step+1); }
+      else if (e.key==="ArrowLeft"){ e.preventDefault(); go(state.step-1); }
+      else if (e.key==="r"||e.key==="R"){ replay(); }
+      else if (e.code==="Space"){ if (e.target.closest && e.target.closest("button,a,summary,[role=button]")) return; e.preventDefault(); togglePause(); }
+    });
+    const bank=[]; Ls.steps.forEach((s,i)=>{ if (s.quiz) bank.push(Object.assign({key:"s"+i},s.quiz,{reveal:undefined})); (s.review||[]).forEach((q,j)=>bank.push(Object.assign({key:`s${i}r${j}`},q))); });
+    store("tutor:bank:"+Ls.id, JSON.stringify(bank));
+    $("#svg").setAttribute("role","img");
+    if (state.paused){ $("#pauseBtn").textContent="▶ 재생"; $("#pauseBtn").classList.add("is-on"); }
+    addEventListener("hashchange", route);
+    route();
+  }
+  return {init};
+})();
+App.init();
+</script>
+</body>
+</html>

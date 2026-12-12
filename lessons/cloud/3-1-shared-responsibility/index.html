@@ -1,0 +1,3481 @@
+<!DOCTYPE html>
+<html lang="ko" data-mode="text">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IaaS/PaaS/SaaS와 책임 공유 모델 | 클라우드 보안 레슨</title>
+<link rel="canonical" href="https://0ni0n-t.github.io/lessons/cloud/3-1-shared-responsibility/">
+<meta property="og:url" content="https://0ni0n-t.github.io/lessons/cloud/3-1-shared-responsibility/">
+<!--SEO:START-->
+<meta name="description" content="8개 층으로 쌓은 탑에서 층마다 누가 관리하는지 직접 예측해 보고, 어떤 모델에서도 데이터는 고객 책임으로 남는다는 것을 버킷 공개 시나리오로 확인한다.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IaaS/PaaS/SaaS와 책임 공유 모델">
+<meta property="og:description" content="8개 층으로 쌓은 탑에서 층마다 누가 관리하는지 직접 예측해 보고, 어떤 모델에서도 데이터는 고객 책임으로 남는다는 것을 버킷 공개 시나리오로 확인한다.">
+<meta property="og:locale" content="ko_KR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"IaaS/PaaS/SaaS와 책임 공유 모델","description":"8개 층으로 쌓은 탑에서 층마다 누가 관리하는지 직접 예측해 보고, 어떤 모델에서도 데이터는 고객 책임으로 남는다는 것을 버킷 공개 시나리오로 확인한다.","inLanguage":"ko","educationalLevel":"입문","timeRequired":"PT35M","learningResourceType":"interactive lesson","teaches":["IaaS·PaaS·SaaS에서 누가 어느 층을 관리하는지 구분한다","'클라우드니까 보안은 알아서 해준다'는 오해를 반박한다","버킷 공개 사고가 왜 고객 책임인지 설명한다","Security OF / IN the Cloud를 구분하고 면접형 질문에 답한다"]}</script>
+<!--SEO:END-->
+<style>
+:root{--paper:#f4ebe0;--sheet:#f9f2e8;--card:#f8f0e6;--stage:#faf3e9;--line:#ddd3c5;--lineStrong:#c6bbac;--ink:#1d1b18;--ink2:#34302b;--muted:#6f6961;--accent:#cfe3b2;--accent2:#b2d491;--good:#4caf50;--warn:#e8a33a;--bad:#e5534b;--ease:cubic-bezier(.2,.7,.2,1);--sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SFMono-Regular","Cascadia Mono","D2Coding","Consolas","Menlo","Liberation Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:13px/1.4 var(--mono)}
+button{font:inherit;color:inherit}
+.btn{border:1.5px solid var(--ink);background:var(--card);border-radius:8px;padding:6px 11px;box-shadow:1.5px 2.5px 0 var(--ink);cursor:pointer;transition:transform .12s var(--ease),box-shadow .12s var(--ease),background .2s var(--ease);white-space:nowrap}
+.btn:active,.btn.is-on{box-shadow:none;transform:translate(1px,1.5px)}
+.btn.is-on,.btn.primary{background:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.window{display:grid;grid-template-rows:54px 1fr;width:100vw;height:100vh;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--sheet);min-width:0}
+.brand{font-weight:800;letter-spacing:.03em;white-space:nowrap}
+.brand i{display:inline-block;width:11px;height:11px;background:var(--accent2);border:1.5px solid var(--ink);transform:rotate(45deg);margin-right:9px;vertical-align:-1px}
+.crumb{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .spacer{flex:1}
+.drawer-btn{display:none}
+.body{display:grid;grid-template-columns:296px 1fr 376px;min-height:0}
+.nav{background:var(--sheet);border-right:1px solid var(--line);overflow:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.nav h3,.card h4{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.chap-h{width:100%;display:flex;gap:9px;align-items:center;padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;font-weight:700}
+.chap-h .num{display:inline-grid;place-items:center;min-width:22px;height:22px;border:1.5px solid var(--ink);border-radius:6px;font-size:11px;background:var(--paper)}
+.chap-h .car{margin-left:auto;transition:transform .3s var(--ease)}
+.chap.open .car{transform:rotate(90deg)}
+.chap-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.chap.open .chap-b{grid-template-rows:1fr}
+.chap-b>div{overflow:hidden}
+.chap-b ul{list-style:none;margin:0;padding:0 8px 8px}
+.chap-b li{padding:6px 8px;border-radius:8px;color:var(--muted);font-size:12px}
+.chap-b li.has-link a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1.5px solid var(--accent2)}
+.chap-b li.is-current{background:var(--accent);color:var(--ink);font-weight:700}
+.prog{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.prog-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.prog-bar{height:9px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);overflow:hidden}
+.prog-bar i{display:block;height:100%;width:0;background:var(--accent2);transition:width .7s var(--ease)}
+.center{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 20px;min-width:0;min-height:0}
+.lhead h1{margin:0;font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.lhead .summary{color:var(--muted);margin:6px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip-t{border:1.5px solid var(--ink);border-radius:999px;padding:2px 9px;font-size:11px;background:var(--card)}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:260px}
+.stage-svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;touch-action:none}
+.stage.zoomed .stage-svg{cursor:grab}
+.metrics{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:64%;pointer-events:none}
+.metric{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 13px;overflow:hidden;min-width:104px}
+.metric::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lineStrong)}
+.metric[data-level=good]::before{background:var(--good)}
+.metric[data-level=warn]::before{background:var(--warn)}
+.metric[data-level=bad]::before{background:var(--bad)}
+.metric .k{font-size:10.5px;color:var(--muted)}
+.metric .v{font-size:17px;font-weight:800}
+.metric .v small{font-size:11px;color:var(--muted);font-weight:600;margin-left:2px}
+.metric.flash{animation:flash 1.5s var(--ease)}
+@keyframes flash{0%{background:var(--accent);border-color:var(--accent2)}100%{background:var(--card);border-color:var(--line)}}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.tools .row{display:flex;gap:6px}
+.controls{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;flex-wrap:wrap;background:rgba(249,242,232,.92);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.3px solid var(--ink)}
+.legend b.sq{border-radius:2px}
+.timeline{position:relative;display:grid;padding:2px 0}
+.tl-rail{position:absolute;top:15px;height:3px;background:var(--line);border-radius:2px}
+.tl-rail i{display:block;height:100%;width:0;background:var(--accent2);border-radius:2px;transition:width .7s var(--ease)}
+.tl-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;cursor:pointer;padding:0 2px;min-width:0}
+.tl-dot{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink);background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:700;transition:transform .3s var(--ease),background .3s var(--ease)}
+.tl-step.is-done .tl-dot{background:var(--accent)}
+.tl-step.is-current .tl-dot{background:#2e7d32;color:#fff;transform:scale(1.08);box-shadow:1.5px 2.5px 0 var(--ink)}
+.tl-lab{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tl-step.is-current .tl-lab{color:var(--ink);font-weight:700}
+.guide{border-left:1px solid var(--line);background:var(--sheet);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.guide-scroll{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.gloss dl{margin:8px 0 0;font-size:12px}.gloss dt{font-weight:800;margin-top:7px}.gloss dd{margin:1px 0 0;color:var(--ink2)}
+.gloss summary{cursor:pointer;font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.g-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.badge{border:1.5px solid var(--ink);border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;letter-spacing:.06em;box-shadow:1.5px 2.5px 0 var(--ink);color:var(--ink)}
+.g-title{font-size:19px;font-weight:800;line-height:1.25;margin:10px 0 8px}
+.g-body p{margin:0 0 9px}
+.g-body ul{margin:0 0 9px;padding-left:18px}
+.g-body li{margin:3px 0}
+.term{background:linear-gradient(transparent 58%,var(--accent2) 58%);font-weight:700}
+code{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;font-family:var(--mono)}
+.callout{border:1.5px solid var(--ink);border-radius:10px;padding:9px 11px;margin:10px 0;font-size:12.5px;background:#fffaf2}
+.callout[data-kind=tip]{background:#eef6e4}
+.callout[data-kind=warn]{background:#fbe9d0}
+.callout[data-kind=insight]{background:#efe7f8}
+.callout[data-kind=next]{background:#e6eef8}
+.callout .ck{font-weight:800;font-size:10.5px;letter-spacing:.06em;display:block;margin-bottom:3px}
+.changes{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--lineStrong);font-size:12px}
+.changes li{display:flex;gap:7px;padding:2px 0}
+.changes .op{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:4px;border:1.2px solid var(--ink);font-weight:800;font-size:11px;line-height:1}
+.op.add{background:var(--accent)}.op.del{background:#f8d5cf}.op.mod{background:#fbe5bd}
+.navbtns{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--sheet)}
+.navbtns .next{flex:1;overflow:hidden;text-overflow:ellipsis}
+.g-anim{animation:slidein .36s var(--ease)}
+@keyframes slidein{from{opacity:0;transform:translateX(var(--dx,0px))}to{opacity:1;transform:none}}
+.goals ul{list-style:none;margin:8px 0 0;padding:0}
+.goals li{display:flex;gap:9px;padding:5px 0;align-items:flex-start;color:var(--muted)}
+.goals .cb{width:16px;height:16px;flex:none;border:1.5px solid var(--ink);border-radius:4px;display:grid;place-items:center;font-size:11px;background:var(--paper);transition:background .3s var(--ease)}
+.goals li.is-done{color:var(--ink)}
+.goals li.is-done .cb{background:var(--good);color:#fff}
+.ent-label{font:700 12px var(--mono);fill:var(--ink);paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+.ent-sub{font:500 11px var(--mono);fill:var(--muted);paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+.zone-label{font:800 11px var(--mono);fill:var(--ink2);letter-spacing:.03em}
+.pill-t{font:700 10.5px var(--mono)}
+.glyph *{vector-effect:non-scaling-stroke}
+.link{fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.link-dashed{stroke-dasharray:5 4.5}
+.link-off{stroke:#a59c90;stroke-dasharray:4 5}
+.link-beat{stroke:var(--good);stroke-dasharray:1.5 5.5;stroke-width:2.4}
+.link-cut{stroke:var(--bad);stroke-dasharray:7 6}
+.is-dead{filter:saturate(.25);opacity:.55}
+.spot{animation:spot 1.5s var(--ease) forwards;pointer-events:none}
+@keyframes spot{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+html[data-layout=tablet] .body{grid-template-columns:1fr 340px}
+html[data-layout=tablet] .nav{position:fixed;z-index:30;top:54px;left:0;bottom:0;width:296px;transform:translateX(-102%);transition:transform .35s var(--ease);box-shadow:4px 0 0 rgba(29,27,24,.08)}
+html[data-layout=tablet].drawer-open .nav{transform:none}
+html[data-layout=tablet] .drawer-btn{display:inline-block}
+html[data-layout=tablet] #kbd{display:none}
+html[data-layout=stack],html[data-layout=stack] body{height:auto}
+html[data-layout=stack] .window{height:auto;min-height:100vh;overflow:visible;grid-template-rows:54px auto}
+html[data-layout=stack] .body{display:flex;flex-direction:column}
+html[data-layout=stack] .center{padding:12px}
+html[data-layout=stack] .stage{height:58vh;min-height:320px}
+html[data-layout=stack] .lhead h1{font-size:23px}
+html[data-layout=stack] .guide{border-left:0;display:block}
+html[data-layout=stack] .guide-scroll{padding:12px 12px 84px;overflow:visible}
+html[data-layout=stack] .nav{border-right:0;border-top:1px solid var(--line);order:3;padding-bottom:84px}
+html[data-layout=stack] .navbtns{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;z-index:40}
+html[data-layout=stack] .tl-lab,html[data-layout=stack] #kbd{display:none}
+html[data-layout=stack] .legend{display:none}
+html[data-layout=stack] .metrics{max-width:100%;right:12px;top:auto;bottom:52px}
+.modes{display:flex;gap:6px}
+.modes .btn{text-decoration:none;padding:5px 10px;font-size:12px}
+html[data-mode=text] #modeText,html[data-mode=steps] #modeSteps{background:var(--accent);box-shadow:none;transform:translate(1px,1.5px)}
+html[data-mode=text],html[data-mode=text] body{height:auto}
+html[data-mode=text] .window{width:100%;height:auto;min-height:100vh;overflow:visible;grid-template-rows:54px auto}
+html[data-mode=text] .top{position:sticky;top:0;z-index:50}
+html[data-mode=text] .body,html[data-mode=text] #kbd,html[data-mode=text] .drawer-btn{display:none}
+html[data-mode=steps] .text-view{display:none}
+.text-view{max-width:760px;width:100%;margin:0 auto;padding:28px 20px 80px;font-family:var(--sans);font-size:16px;line-height:1.75}
+.g-body,.callout,.quiz,.goals li{font-family:var(--sans);font-size:14px;line-height:1.6}
+:focus-visible{outline:3px solid #2e7d32;outline-offset:2px}
+.quiz,.tv-quiz{border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;margin:12px 0;background:#fffaf2}
+.quiz-label{font-size:11px;font-weight:800;color:var(--muted);margin:0 0 4px;letter-spacing:.04em}
+.quiz-q{font-weight:700;margin:0 0 8px}
+.quiz-opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);padding:8px 10px;cursor:pointer;font:inherit;box-shadow:1.5px 2.5px 0 var(--ink);min-height:40px}
+.opt:hover:not(:disabled){background:var(--accent)}
+.opt:disabled{cursor:default;box-shadow:none;color:var(--ink2)}
+.opt.is-answer,.opt.is-right{background:#dcefc9}
+.opt.is-wrong{background:#f8d5cf}
+.opt.is-answer::after,.opt.is-right::after{content:"  ✓ 정답";font-weight:800}
+.opt.is-wrong::after{content:"  ✗ 내 답";font-weight:800}
+.quiz-fb{margin-top:8px;font-size:13px}.quiz-fb p{margin:0 0 5px}
+.quiz-fb .verdict{font-weight:800}
+.retry{font-size:11px;padding:3px 8px;margin-top:4px}
+.review{margin-top:14px;border-top:1px dashed var(--lineStrong);padding-top:10px}
+.review h4{margin:0 0 4px;font-size:12px}
+.goals li.is-wrong .cb{background:#f8d5cf}
+.tbl{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0 10px}
+.tbl caption{text-align:left;font-weight:700;margin-bottom:4px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+.tbl tbody th{text-align:left;font-weight:600}
+.tbl td.c{background:#fde3c8}.tbl td.p{background:#dbe8f7}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;font-size:12px;line-height:1.5}
+pre code{border:0;background:none;padding:0}
+.tv-quiz ol{margin:4px 0 6px;padding-left:22px}
+.tv-quiz details summary{cursor:pointer;font-weight:800}
+.text-view h1{font-size:30px;font-weight:800;line-height:1.2;margin:6px 0 10px}
+.text-view h2{font-size:19px;line-height:1.35;margin:0 0 10px}
+.text-view a{color:var(--ink)}
+.tv-crumb,.tv-meta{color:var(--muted);font-size:12px;margin:0}
+.tv-sum{color:var(--ink2);margin:0 0 8px}
+.tv-head .btn{display:inline-block;text-decoration:none;margin-top:6px}
+.tv-box,.tv-step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0;scroll-margin-top:70px}
+.tv-box ul,.tv-box ol,.tv-step ul{padding-left:20px;margin:0}
+.tv-toc a{text-decoration:none;border-bottom:1px solid var(--lineStrong)}
+.tv-step p{margin:0 0 10px}
+.tv-badge{display:inline-block;border:1.5px solid var(--ink);border-radius:6px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px;margin-right:4px;background:#f6e6c9}
+.tv-badge[data-chapter=problem]{background:#f8d5cf}.tv-badge[data-chapter=solution]{background:var(--accent)}.tv-badge[data-chapter=technique]{background:#d6e5f6}.tv-badge[data-chapter=tradeoff]{background:#fbe5bd}.tv-badge[data-chapter=insight]{background:#e7ddf5}.tv-badge[data-chapter=recap]{background:var(--ink);color:var(--paper)}
+.tv-callout{border:1.5px solid var(--ink);border-radius:10px;padding:9px 12px;margin:10px 0;font-size:14px;background:#eef6e4}
+.tv-callout[data-kind=warn]{background:#fbe9d0}.tv-callout[data-kind=insight]{background:#efe7f8}.tv-callout[data-kind=next]{background:#e6eef8}
+.tv-key{border-left:3px solid var(--accent2);padding:2px 0 2px 12px;margin:10px 0;font-size:14px}
+.tv-key p{margin:0 0 2px}
+.tv-answer{margin:10px 0;border:1.5px dashed var(--lineStrong);border-radius:10px;padding:8px 12px}
+.tv-answer summary{cursor:pointer;font-weight:800}
+.tv-see{font-size:13px;margin:8px 0 0!important}
+.tv-box dt{font-weight:800;margin-top:8px}.tv-box dd{margin:0;color:var(--ink2)}
+.tv-src{font-size:13px;overflow-wrap:anywhere}
+.tv-pn{display:flex;justify-content:space-between;gap:12px;margin-top:24px;font-weight:700}
+@media (max-width:700px){.modes .btn{padding:5px 7px;font-size:11px}.brand{font-size:12px}.crumb#crumb{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="window">
+  <header class="top">
+    <button class="btn drawer-btn" id="drawerBtn">☰ 목차</button>
+    <a class="brand" href="/" style="color:inherit;text-decoration:none"><i></i>0ni0n__T · CLOUD·SEC LESSON</a>
+    <div class="crumb" id="crumb"></div>
+    <div class="spacer"></div>
+    <div class="modes"><a class="btn" id="modeText" href="#text">텍스트로 읽기</a><a class="btn" id="modeSteps" href="#">스텝 레슨</a></div>
+    <div class="crumb" id="kbd">← → 이동 · R 다시 보기 · Space 일시정지 · Ctrl+휠 줌 · 0 맞춤</div>
+  </header>
+<!--TEXT:START-->
+<article class="text-view" id="textView" lang="ko"><header class="tv-head"><p class="tv-crumb">3계층 클라우드</p><h1>IaaS/PaaS/SaaS와 책임 공유 모델</h1><p class="tv-sum">8개 층으로 쌓은 탑에서 층마다 누가 관리하는지 직접 예측해 보고, 어떤 모델에서도 데이터는 고객 책임으로 남는다는 것을 버킷 공개 시나리오로 확인한다.</p><p class="tv-meta">35분 · 입문 · 10스텝</p><p><a class="btn primary" href="#cloud-3-1-1">스텝 레슨(그림)으로 보기 →</a></p></header><section class="tv-box"><h2>이 레슨에서 배우는 것</h2><ul><li>IaaS·PaaS·SaaS에서 누가 어느 층을 관리하는지 구분한다</li><li>'클라우드니까 보안은 알아서 해준다'는 오해를 반박한다</li><li>버킷 공개 사고가 왜 고객 책임인지 설명한다</li><li>Security OF / IN the Cloud를 구분하고 면접형 질문에 답한다</li></ul></section><nav class="tv-box tv-toc" aria-label="목차"><h2>목차</h2><ol><li><a href="#cloud-3-1-text-1">기준선: 8개 층이 전부 내 책임</a></li><li><a href="#cloud-3-1-text-2">IaaS: 빗금 친 3개 층은 누구 책임일까?</a></li><li><a href="#cloud-3-1-text-3">PaaS: 이번엔 어디까지 넘어갈까?</a></li><li><a href="#cloud-3-1-text-4">SaaS: 남은 두 층의 답은 같을까?</a></li><li><a href="#cloud-3-1-text-5">흔한 오해: &quot;클라우드니까 보안은 알아서 해준다&quot;</a></li><li><a href="#cloud-3-1-text-6">사고 시나리오: 버킷이 '누구나 읽기'로 열려 있다</a></li><li><a href="#cloud-3-1-text-7">해결: 고객이 점검할 세 가지 레버</a></li><li><a href="#cloud-3-1-text-8">같은 개념, 3사의 이름 — 그리고 면접 질문</a></li><li><a href="#cloud-3-1-text-9">트레이드오프: 관리 부담 vs 설정 실수 가능 영역</a></li><li><a href="#cloud-3-1-text-10">Recap: 주황이 0인 탑은 없다</a></li></ol></nav><section class="tv-step" id="cloud-3-1-text-1"><h2><span class="tv-badge" data-chapter="setup">배경</span> 1. 기준선: 8개 층이 전부 내 책임</h2><p>클라우드 보안의 첫 질문은 '이 부분은 누가 지키나?'다. 화면의 탑은 서비스 하나가 돌아가는 데 필요한 <span class='term'>8개 층</span>을 아래(실제 기계)부터 위(사용자가 쓰는 프로그램)까지 쌓은 것이다. 색이 답이다: <b>주황 = 고객(나)</b>, <b>파랑 = 클라우드 업체(제공자)</b>.</p><p>8개 층(아래부터): 스토리지·네트워킹(물리 장비) → 서버(실제 컴퓨터) → 가상화(하이퍼바이저) → 게스트 OS → 미들웨어 → 런타임 → 데이터 → 애플리케이션.</p><p>자기 회사 건물에 서버를 두는 <span class='term'>온프레미스</span>에서는 전원·냉각·물리 보안부터 프로그램까지 전부 직접 관리한다. 그래서 탑 전체가 주황이다.</p><p>비유: 온프레미스는 <b>내가 직접 지은 집</b>이다. 배관도, 전기도, 문단속도 다 내 일이다.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 다음 세 스텝에서는 넘어갈 층이 빗금과 '?'로 표시된다. 가이드의 문제를 먼저 풀면 그림에서 정답 색이 열린다.</aside><div class="tv-key"><p><b>온프레미스</b></p><ul><li>주황 = 고객 · 파랑 = 제공자</li><li>지금은 8개 층 전부 주황</li><li>비유: 내가 직접 지은 집</li></ul></div><p class="tv-see"><a href="#cloud-3-1-1">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-2"><h2><span class="tv-badge" data-chapter="technique">기법</span> 2. IaaS: 빗금 친 3개 층은 누구 책임일까?</h2><p><span class='term'>IaaS</span>(Infrastructure as a Service, 인프라를 빌려 쓰는 서비스)는 클라우드 업체의 가상 서버를 빌리는 모델이다. 고객은 빌린 가상 서버에 운영체제(게스트 OS)부터 직접 설치한다.</p><p>비유: <b>빈 건물을 임대</b>한 것과 같다. 인테리어와 가구는 내가 들인다. 그렇다면 건물 뼈대·전기·수도에 해당하는 아래 3개 층(가상화·서버·스토리지/네트워킹)은 누가 관리할까? 아래 문제로 먼저 예측해 보자.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 힌트: 빈 건물을 빌린 사람은 건물 뼈대를 직접 고치지 않는다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>IaaS에서 가상화·서버·스토리지/네트워킹 3개 층은 누가 관리할까?</p><ol type="A"><li>고객(나)</li><li>클라우드 업체(제공자)</li><li>층마다 반반씩 나눠 관리</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 클라우드 업체(제공자)</b></p><ul><li>A: 고객은 빌린 가상 서버에 OS부터 올린다. 그 아래 기계와 가상화는 손댈 수 없다.</li><li>B: 빌려 주는 쪽이 기계·네트워크 장비·가상화를 운영한다.</li><li>C: 이 3개 층은 고객이 설정할 수 없는 영역이라 반반이 아니다.</li></ul><p>IaaS에서 고객은 운영체제 업데이트(패치), OS 계정, 방화벽 규칙(보안그룹)을 직접 맡는다. 주의: 탑의 '네트워킹'은 <b>물리</b> 네트워크(장비·회선)다. 그 위에서 어떤 접속을 허용할지 정하는 보안그룹 규칙은 고객이 설정한다.</p><div class="tv-key"><p><b>정답: IaaS</b></p><ul><li>제공자 ▸ 가상화 · 서버 · 물리 네트워크</li><li>고객 ▸ OS 패치 · 계정 · 보안그룹 규칙</li><li>비유: 뼈대·전기·수도는 건물주</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-1-2">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-3"><h2><span class="tv-badge" data-chapter="technique">기법</span> 3. PaaS: 이번엔 어디까지 넘어갈까?</h2><p><span class='term'>PaaS</span>(Platform as a Service, 개발 플랫폼을 빌려 쓰는 서비스)에서 고객은 자기가 만든 코드와 데이터만 올린다. 비유: <b>가구까지 갖춘 공유 오피스</b>에 내 업무 자료만 들고 들어가는 것.</p><p>그렇다면 가운데 3개 층(게스트 OS·미들웨어·런타임)은 누구 몫일까?</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 힌트: 공유 오피스 입주자는 책상과 냉난방 설비를 직접 관리하지 않는다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>PaaS에서 게스트 OS·미들웨어·런타임은 누가 관리할까?</p><ol type="A"><li>고객(나)</li><li>클라우드 업체(제공자)</li><li>게스트 OS만 고객, 나머지는 업체</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 클라우드 업체(제공자)</b></p><ul><li>A: PaaS 고객은 코드와 데이터만 올린다. 실행 환경은 직접 관리하지 않는다.</li><li>B: 실행 환경 전체를 업체가 갖춰 두고 관리한다.</li><li>C: PaaS에서는 운영체제 업데이트도 고객이 신경 쓸 필요가 없다.</li></ul><p>PaaS에서는 운영체제·미들웨어·런타임까지 업체가 관리한다. 하지만 내가 짠 코드의 보안 구멍(예: 인젝션, 입력값으로 프로그램을 속이는 공격)은 여전히 내 책임이다.</p><div class="tv-key"><p><b>정답: PaaS</b></p><ul><li>제공자 ▸ + 게스트 OS · 미들웨어 · 런타임</li><li>고객 ▸ 앱 코드 · 데이터 · 그 설정</li><li>비유: 가구·설비는 운영사 몫</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-1-3">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-4"><h2><span class="tv-badge" data-chapter="technique">기법</span> 4. SaaS: 남은 두 층의 답은 같을까?</h2><p><span class='term'>SaaS</span>(Software as a Service, 완성된 소프트웨어를 구독해서 쓰는 서비스)는 웹메일처럼 로그인해서 바로 쓰는 형태다. 비유: <b>호텔</b>. 남은 2개 층, 프로그램(애플리케이션)과 그 안의 데이터는 각각 누구 몫일까? 둘의 답이 같을까?</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 힌트: 그 데이터의 주인이 누구인지 떠올려 보자.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>SaaS에서 애플리케이션 층과 데이터 층은 각각 누구 몫일까?</p><ol type="A"><li>둘 다 업체</li><li>애플리케이션은 업체, 데이터는 고객</li><li>둘 다 고객</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 애플리케이션은 업체, 데이터는 고객</b></p><ul><li>A: 프로그램은 업체가 운영하지만, 그 안에 넣은 데이터의 주인은 고객이다.</li><li>B: 위층(프로그램)이 넘어가도 데이터와 '누가 볼 수 있나'는 고객에게 남는다.</li><li>C: SaaS는 완성된 프로그램을 업체가 운영하는 모델이다.</li></ul><p>데이터는 어떤 모델에서도 소유권과 1차 책임이 고객에게 있다. 호텔이 방을 청소해 줘도 <b>내 짐과 방 열쇠는 내가 챙긴다</b>.</p><div class="tv-key"><p><b>정답: SaaS</b></p><ul><li>제공자 ▸ + 애플리케이션</li><li>고객 ▸ 데이터 · 사용자 접근 관리</li><li>비유: 청소는 호텔, 짐·열쇠는 나</li></ul></div></details></div><p class="tv-see"><a href="#cloud-3-1-4">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-5"><h2><span class="tv-badge" data-chapter="problem">문제</span> 5. 흔한 오해: &quot;클라우드니까 보안은 알아서 해준다&quot;</h2><p>SaaS까지 와도 <span class='term'>데이터</span>와 '누가 볼 수 있는가'(계정·권한·공유 설정)는 고객 몫으로 남았다. 호텔이 방을 청소해 줘도 내 짐과 방 열쇠는 내가 챙겨야 하는 것과 같다.</p><p>모델이 올라갈수록 파랑은 늘지만 주황이 0인 탑은 없다. 그런데 '클라우드로 옮겼으니 보안은 업체가 다 해 준다'고 착각하면, 내가 챙겨야 할 것(<span class='term'>IAM</span> = 누가 무엇을 할 수 있는지 정하는 권한 설정, 저장소 공개 설정, 암호화)을 아무도 점검하지 않게 된다.</p><aside class="tv-callout" data-kind="warn"><b>주의</b> '클라우드 = 보안 전부 해결'은 책임 표의 어떤 칸에도 해당하지 않는다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>다음 중 맞는 말은?</p><ol type="A"><li>SaaS를 쓰면 보안 책임은 전부 업체에 있다</li><li>IaaS→SaaS로 갈수록 고객 책임은 줄지만 0이 되지는 않는다</li><li>클라우드로 옮기면 IAM 설정은 업체가 대신 점검해 준다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. IaaS→SaaS로 갈수록 고객 책임은 줄지만 0이 되지는 않는다</b></p><ul><li>A: SaaS에서도 데이터와 접근 관리는 고객 몫이다.</li><li>B: 주황(고객) 층은 줄어들지만 데이터 층은 끝까지 남는다.</li><li>C: IAM(권한 설정)은 고객이 설정하고 점검하는 영역이다.</li></ul><p>오해의 핵심은 넓어진 파랑을 '전부'로 착각하는 것이다.</p></details></div><div class="tv-key"><p><b>흔한 오해</b></p><ul><li>&quot;파랑이 넓으니 다 맡겼다&quot;</li><li>→ 주황이 0인 탑은 없다</li><li>고객 영역 점검을 빠뜨리게 된다</li></ul></div><p class="tv-see"><a href="#cloud-3-1-5">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-6"><h2><span class="tv-badge" data-chapter="problem">문제</span> 6. 사고 시나리오: 버킷이 '누구나 읽기'로 열려 있다</h2><p>한 팀이 '업체가 알아서 지켜 준다'고 믿고, 클라우드 파일 보관함(<span class='term'>버킷</span>)에 고객 데이터와 로그를 저장했다. 그런데 보관함 설정이 실수로 '누구나 읽기'로 열려 있었다. 인터넷의 누구든 그 파일을 그대로 볼 수 있다.</p><p>호텔로 치면 <b>방문을 활짝 열어 두고 외출한 것</b>이다. 이것은 일반화된 예시다(특정 회사·사건 아님). 이런 사고가 고객 쪽 설정에서 많이 난다는 말은 업계에서 반복되지만, 구체적 비율은 확인된 출처가 없어 적지 않는다(정보 부족).</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 힌트: 버킷 '안의 데이터'와 '누가 읽을 수 있나(접근 정책)'는 탑 맨 아래 스토리지 층이 아니라 <b>데이터 층(주황)</b>에 해당한다.</aside><div class="tv-quiz"><p><b>예측 문제 · </b>이 사고는 누구 책임일까?</p><ol type="A"><li>클라우드 업체: 버킷은 업체의 스토리지에 있으니까</li><li>이 팀(고객): 접근 정책은 고객이 설정하니까</li><li>공동 책임이라 누구 책임도 아니다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 이 팀(고객): 접근 정책은 고객이 설정하니까</b></p><ul><li>A: 스토리지 장비는 업체 몫이지만, 버킷을 누가 읽게 할지는 고객이 정한다.</li><li>B: '누구나 읽기'로 연 것은 고객이 정한 접근 정책이다.</li><li>C: 책임 공유는 책임이 사라진다는 뜻이 아니라, 항목마다 주인이 정해져 있다는 뜻이다.</li></ul><p>방문을 연 사람은 호텔이 아니라 투숙객이다.</p></details></div><div class="tv-key"><p><b>사고 시나리오(일반화)</b></p><ul><li>버킷 접근 정책 = 누구나 읽기</li><li>비유: 방문을 열어 둔 채 외출</li><li>→ 누구 책임인지 정하고 다음으로</li></ul></div><p class="tv-see"><a href="#cloud-3-1-6">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-7"><h2><span class="tv-badge" data-chapter="solution">해결</span> 7. 해결: 고객이 점검할 세 가지 레버</h2><p>파일이 놓인 기계·하이퍼바이저·네트워크(파랑)는 업체가 지킨다. 하지만 '이 보관함을 누가 읽을 수 있는가'라는 <span class='term'>접근 정책</span>은 주황 데이터 층, 처음부터 끝까지 고객이 정한다.</p><p>고객이 점검할 것은 세 가지다: <span class='term'>IAM 정책</span>(누가 무엇을 할 수 있나), 저장소 공개 권한(버킷/스토리지 권한), 데이터 암호화 설정. 공개 경로를 막으면 외부 요청은 데이터에 닿기 전에 실패한다.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 구체적인 점검 방법은 3.2(IAM)·3.4(스토리지 권한) lesson에서 다룬다.</aside><div class="tv-key"><p><b>정답: 고객 책임</b></p><ul><li>① IAM 정책</li><li>② 버킷/스토리지 권한</li><li>③ 데이터 암호화 설정</li></ul></div><p class="tv-see"><a href="#cloud-3-1-7">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-8"><h2><span class="tv-badge" data-chapter="insight">통찰</span> 8. 같은 개념, 3사의 이름 — 그리고 면접 질문</h2><p>세 클라우드 업체 모두 이 개념을 공식 문서로 설명한다. AWS는 <span class='term'>Shared Responsibility Model</span>(책임 공유 모델)이라고 부르고, 파랑을 'Security <b>of</b> the Cloud'(클라우드 자체의 보안), 주황을 'Security <b>in</b> the Cloud'(고객이 클라우드 안에 둔 것의 보안)로 나눈다.</p><p>Azure는 'Shared responsibility in the cloud', GCP는 'Shared responsibility and shared fate'라는 이름을 쓴다. GCP의 <span class='term'>Shared Fate</span>(운명 공유)는 업체가 고객의 보안 성공에 더 적극적으로 관여한다는 뜻이다. Azure의 세부 구분 문구는 정보 부족.</p><p>이 경계는 클라우드 보안 직무 면접의 기초 질문으로 자주 쓰인다고 알려져 있다(집계 근거는 정보 부족). 예: "S3(AWS의 파일 보관 서비스) 버킷이 공개되어 유출됐다면 AWS 책임인가 고객 책임인가?" 앞 스텝에서 답한 바로 그 질문이다.</p><aside class="tv-callout" data-kind="warn"><b>주의</b> 세 공식 문서는 lesson 작성 세션에서 직접 열어 확인하지 못했다(confidence mid). 원문: aws.amazon.com/compliance/shared-responsibility-model/ · learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility</aside><div class="tv-quiz"><p><b>예측 문제 · </b>"S3 버킷이 공개되어 데이터가 유출됐다." AWS 표현으로 이건 어느 영역의 문제일까?</p><ol type="A"><li>Security OF the Cloud (AWS 책임)</li><li>Security IN the Cloud (고객 책임)</li><li>둘 다 아니다</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. Security IN the Cloud (고객 책임)</b></p><ul><li>A: OF는 AWS가 운영하는 기반 시설(물리·가상화 등)의 보안이다.</li><li>B: 고객이 클라우드 안에 둔 데이터와 그 접근 설정은 IN 영역이다.</li><li>C: 책임 공유 모델에서는 모든 항목이 둘 중 한쪽에 속한다.</li></ul><p>S3는 AWS의 파일 보관 서비스다. 6번 스텝의 결론을 AWS 용어로 말하면 이렇게 된다.</p></details></div><div class="tv-key"><p><b>3사 공식 명칭</b></p><ul><li>AWS ▸ Shared Responsibility Model</li><li>Azure ▸ Shared responsibility in the cloud</li><li>GCP ▸ Shared responsibility and shared fate</li></ul></div><p class="tv-see"><a href="#cloud-3-1-8">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-9"><h2><span class="tv-badge" data-chapter="tradeoff">트레이드오프</span> 9. 트레이드오프: 관리 부담 vs 설정 실수 가능 영역</h2><p>IaaS는 주황이 5개 층이라 운영체제 업데이트·방화벽 규칙까지 직접 챙겨야 한다. SaaS로 갈수록 내가 챙길 일이 줄고, 설정을 잘못할 수 있는 곳(<span class='term'>공격면</span>, 공격자가 노릴 수 있는 지점)도 좁아진다.</p><p>그래도 0은 아니다. 반대로 주황이 많다는 것은 내가 직접 설정을 바꿀 수 있는 범위가 넓다는 뜻이기도 하다. 이 lesson에서는 주황(고객이 설정을 바꿀 수 있는 범위)과 파랑(업체가 전담해 고객이 건드릴 수 없는 범위) 사이의 선을 <span class='term'>신뢰 경계</span>라고 부른다.</p><aside class="tv-callout" data-kind="tip"><b>팁</b> 오른쪽 위 'IaaS로 비교'를 켜고 끄며 주황이 얼마나 늘고 주는지 비교해 보자.</aside><div class="tv-key"><p><b>기본 · 트레이드오프 (지금: SaaS)</b></p><ul><li>주황 1층 · 설정 실수 영역 좁음</li><li>관리 부담 가장 작음</li><li>그래도 주황은 0이 아니다</li></ul></div><div class="tv-key"><p><b>IaaS로 비교 · 트레이드오프 (지금: IaaS)</b></p><ul><li>주황 5층 · 설정 실수 영역 넓음</li><li>OS 패치·방화벽 규칙까지 직접</li><li>토글을 끄면 SaaS로 돌아간다</li></ul></div><p class="tv-see"><a href="#cloud-3-1-9">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-step" id="cloud-3-1-text-10"><h2><span class="tv-badge" data-chapter="recap">정리</span> 10. Recap: 주황이 0인 탑은 없다</h2><p>한 문장으로: 모델이 올라갈수록 파랑(업체 책임)은 늘지만, 주황(고객 책임)은 절대 0이 되지 않는다. 직접 지은 집 → 빈 건물 임대 → 공유 오피스 → 호텔로 갈수록 할 일은 줄어도, <b>내 짐과 열쇠는 끝까지 내 몫</b>이다.</p><p><table class='tbl'><caption>모델별 관리 주체(위가 애플리케이션)</caption><thead><tr><th>층</th><th>온프레미스</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead><tbody><tr><th>애플리케이션</th><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td></tr><tr><th>데이터</th><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td></tr><tr><th>런타임</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>미들웨어</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>게스트 OS</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>가상화</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>서버</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>스토리지·네트워킹</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr></tbody></table></p><ul><li>IaaS/PaaS/SaaS는 '클라우드 업체가 어디까지 대신 관리해주는가'로 구분한다. IaaS는 가상화 아래, PaaS는 런타임까지, SaaS는 애플리케이션까지 업체 몫이다.</li><li>어떤 모델에서도 데이터와 '누가 접근할 수 있는가'는 고객에게 남는다.</li><li>사고는 흔히 기계·가상화 계층이 아니라 고객 쪽 설정(IAM 정책, 저장소 공개 권한, 암호화)에서 난다고 알려져 있다. 구체적 통계는 정보 부족.</li><li>AWS/Azure/GCP는 같은 개념을 각각 Shared Responsibility Model / Shared responsibility in the cloud / Shared responsibility and shared fate로 문서화한다.</li><li>다음 lesson 3.2 IAM에서 '주황 영역을 어떻게 관리하는가'로 이어진다.</li></ul><p><b>비유가 깨지는 곳</b>: 호텔은 방 단위로 책임이 나뉘지만, 실제 클라우드는 같은 층 안에서도 항목마다 나뉜다. 예를 들어 네트워크 장비는 업체 몫이어도, 어떤 접속을 허용할지(보안그룹 규칙)는 고객이 정한다.</p><aside class="tv-callout" data-kind="next"><b>다음</b> 자가 점검: IaaS에서 게스트 OS 패치는 누구 책임인가? PaaS에서는? 'SaaS를 쓰면 보안 책임이 없다'는 말은 왜 틀렸는가?</aside><div class="tv-key"><p><b>주황(고객) 층 수</b></p><ul><li>온프레미스 8 → IaaS 5</li><li>→ PaaS 2 → SaaS 1</li><li>데이터는 끝까지 고객</li></ul></div><div class="tv-review"><h3>더 풀어 보기</h3><div class="tv-quiz"><p><b>문제 · </b>PaaS에서 운영체제 업데이트(패치)는 누구 몫일까?</p><ol type="A"><li>고객</li><li>업체</li><li>고객과 업체가 반반</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 업체</b></p><ul><li>A: IaaS라면 고객 몫이지만 PaaS에서는 업체가 맡는다.</li><li>B: PaaS는 게스트 OS부터 런타임까지 업체가 관리한다.</li><li>C: 운영체제 층 전체가 업체 몫이다.</li></ul></details></div><div class="tv-quiz"><p><b>문제 · </b>어떤 모델에서도 고객 몫으로 남는 것은?</p><ol type="A"><li>하이퍼바이저</li><li>데이터와 '누가 접근할 수 있나'</li><li>런타임</li></ol><details><summary>정답과 해설</summary><p><b>정답: B. 데이터와 '누가 접근할 수 있나'</b></p><ul><li>A: IaaS부터 업체 몫이다.</li><li>B: SaaS에서도 끝까지 남는다.</li><li>C: PaaS부터 업체 몫이다.</li></ul></details></div></div><p class="tv-see"><a href="#cloud-3-1-10">이 스텝을 그림으로 보기 →</a></p></section><section class="tv-box"><h2>용어 풀이</h2><dl><dt>온프레미스</dt><dd>회사가 직접 산 서버를 자기 건물에 두고 운영하는 방식</dd><dt>IaaS</dt><dd>Infrastructure as a Service. 가상 서버·저장소·네트워크를 빌려 쓰는 모델</dd><dt>PaaS</dt><dd>Platform as a Service. 코드만 올리면 실행 환경은 업체가 관리하는 모델</dd><dt>SaaS</dt><dd>Software as a Service. 완성된 프로그램을 구독해 로그인해서 쓰는 모델</dd><dt>하이퍼바이저</dt><dd>컴퓨터 한 대를 여러 대의 가상 서버로 나눠 주는 소프트웨어</dd><dt>게스트 OS</dt><dd>가상 서버 안에 설치하는 운영체제(윈도우, 리눅스 등)</dd><dt>미들웨어</dt><dd>애플리케이션과 운영체제 사이에서 공통 기능을 제공하는 소프트웨어</dd><dt>런타임</dt><dd>작성한 코드를 실제로 실행해 주는 환경</dd><dt>패치</dt><dd>소프트웨어의 결함·보안 구멍을 고치는 업데이트</dd><dt>보안그룹</dt><dd>클라우드에서 어떤 접속을 허용할지 정하는 방화벽 규칙</dd><dt>IAM</dt><dd>Identity and Access Management. 누가 무엇을 할 수 있는지 정하는 권한 관리</dd><dt>버킷</dt><dd>클라우드 오브젝트 스토리지의 파일 보관함 단위</dd><dt>인젝션</dt><dd>입력값에 명령을 섞어 프로그램을 속이는 공격</dd><dt>공격면</dt><dd>공격자가 노릴 수 있는 지점의 범위</dd><dt>신뢰 경계</dt><dd>고객이 설정을 바꿀 수 있는 범위와 업체가 전담하는 범위 사이의 선</dd></dl></section><section class="tv-box"><h2>출처</h2><ul class="tv-src"><li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf" rel="noopener">NIST SP 800-145 (클라우드 컴퓨팅 정의)</a> — 작성 시 직접 열람 확인 못 함</li><li><a href="https://aws.amazon.com/compliance/shared-responsibility-model/" rel="noopener">AWS Shared Responsibility Model</a> — 작성 시 직접 열람 확인 못 함</li><li><a href="https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility" rel="noopener">Microsoft Azure: Shared responsibility in the cloud</a> — 작성 시 직접 열람 확인 못 함</li><li><a href="https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate" rel="noopener">Google Cloud: Shared responsibility and shared fate</a> — 작성 시 직접 열람 확인 못 함</li></ul></section><nav class="tv-pn"><span></span><a href="/lessons/cloud/3-2-iam/">다음: 3.2 IAM 원리 →</a></nav></article>
+<!--TEXT:END-->
+  <div class="body">
+    <aside class="nav" id="nav">
+      <h3>커리큘럼</h3>
+      <div id="tree"></div>
+      <div class="prog"><div class="prog-top"><span>진도</span><span id="progTxt"></span></div><div class="prog-bar"><i id="progBar"></i></div></div>
+    </aside>
+    <main class="center">
+      <div class="lhead"><h1 id="lTitle"></h1><p class="summary" id="lSummary"></p><div class="chips" id="lChips"></div></div>
+      <div class="stage" id="stage">
+        <svg class="stage-svg" id="svg" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="metrics" id="metrics"></div>
+        <div class="tools"><div class="row"><button class="btn" id="replayBtn">↻ 다시 보기</button><button class="btn" id="pauseBtn">❚❚ 일시정지</button></div><div class="controls" id="controls"></div></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <nav class="timeline" id="timeline"></nav>
+    </main>
+    <aside class="guide">
+      <div class="guide-scroll" id="guideScroll">
+        <section class="card" id="guideCard" aria-live="polite"></section>
+        <section class="card goals" id="goals"></section>
+        <section class="card goals" id="glossary"></section>
+      </div>
+      <div class="navbtns"><button class="btn" id="prevBtn">← 뒤로</button><button class="btn primary next" id="nextBtn">다음</button></div>
+    </aside>
+  </div>
+</div>
+<script>
+const THEME = {
+  paper:"#f4ebe0", sheet:"#f9f2e8", card:"#f8f0e6", stage:"#faf3e9", line:"#ddd3c5", lineStrong:"#c6bbac",
+  ink:"#1d1b18", ink2:"#34302b", muted:"#6f6961", accent:"#cfe3b2", accent2:"#b2d491",
+  good:"#4caf50", warn:"#e8a33a", bad:"#e5534b",
+  nodes:{
+    blue:{top:["#dfebf9","#cde0f5"],side:["#bcd3ef","#a9c5e8"]},
+    orange:{top:["#fee6cc","#fcd4ad"],side:["#f9c697","#f3b47f"]},
+    green:{top:["#e2f2d7","#d1e9c2"],side:["#c3e1b2","#b3d79f"]},
+    yellow:{top:["#fff3d6","#fee7b8"],side:["#fcdb9c","#f6cd82"]},
+    purple:{top:["#f2eaf9","#e6dbf4"],side:["#d9cbef","#cbbae6"]},
+    gray:{top:["#f3f0ea","#e8e3da"],side:["#d6cfc4","#c9c1b4"]}
+  },
+  chapters:{setup:"#f6e6c9",problem:"#f8d5cf",solution:"#cfe3b2",technique:"#d6e5f6",tradeoff:"#fbe5bd",insight:"#e7ddf5",recap:"#1d1b18"},
+  packets:{req:"#f3b47f",res:"#9fd28f",heavy:"#e8834d",slow:"#efb041",write:"#5d5466",ping:"#ffffff",msg:"#efb041",poison:"#e5534b"},
+  tags:{paper:["#fffaf2","#1d1b18"],red:["#f8d5cf","#9b2c24"],green:["#dcefc9","#2f6b22"],amber:["#fbe5bd","#8a5a0b"],violet:["#e7ddf5","#55388a"],gray:["#ece6dd","#6f6961"]}
+};
+
+const LESSON = {
+ "id": "cloud-3-1",
+ "title": "IaaS/PaaS/SaaS와 책임 공유 모델",
+ "summary": "8개 층으로 쌓은 탑에서 층마다 누가 관리하는지 직접 예측해 보고, 어떤 모델에서도 데이터는 고객 책임으로 남는다는 것을 버킷 공개 시나리오로 확인한다.",
+ "minutes": 35,
+ "level": "beginner",
+ "sources": [
+  {
+   "label": "NIST SP 800-145 (클라우드 컴퓨팅 정의)",
+   "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf",
+   "note": "작성 시 직접 열람 확인 못 함"
+  },
+  {
+   "label": "AWS Shared Responsibility Model",
+   "url": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+   "note": "작성 시 직접 열람 확인 못 함"
+  },
+  {
+   "label": "Microsoft Azure: Shared responsibility in the cloud",
+   "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+   "note": "작성 시 직접 열람 확인 못 함"
+  },
+  {
+   "label": "Google Cloud: Shared responsibility and shared fate",
+   "url": "https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate",
+   "note": "작성 시 직접 열람 확인 못 함"
+  }
+ ],
+ "next": {
+  "title": "3.2 IAM 원리",
+  "href": "/lessons/cloud/3-2-iam/#cloud-3-2-1"
+ },
+ "course": {
+  "title": "전 과정 커리큘럼",
+  "chapters": [
+   {
+    "id": "ch3",
+    "num": "3",
+    "title": "클라우드",
+    "lessons": [
+     {
+      "id": "cloud-3-1",
+      "title": "3.1 IaaS/PaaS/SaaS·책임 공유 모델"
+     },
+     {
+      "id": "cloud-3-2",
+      "title": "3.2 IAM 원리",
+      "href": "/lessons/cloud/3-2-iam/#cloud-3-2-1"
+     },
+     {
+      "id": "cloud-3-3",
+      "title": "3.3 VPC·서브넷·보안그룹"
+     },
+     {
+      "id": "cloud-3-4",
+      "title": "3.4 오브젝트 스토리지 권한 실수"
+     },
+     {
+      "id": "cloud-3-5",
+      "title": "3.5 서버리스 보안 모델"
+     },
+     {
+      "id": "cloud-3-6",
+      "title": "3.6 Docker"
+     },
+     {
+      "id": "cloud-3-7",
+      "title": "3.7 Kubernetes"
+     },
+     {
+      "id": "cloud-3-8",
+      "title": "3.8 클라우드 네이티브 CI/CD"
+     },
+     {
+      "id": "cloud-3-9",
+      "title": "3.9 로깅·모니터링·SIEM"
+     },
+     {
+      "id": "cloud-3-10",
+      "title": "3.10 멀티·하이브리드 클라우드"
+     },
+     {
+      "id": "cloud-3-11",
+      "title": "3.11 비용과 보안 트레이드오프"
+     },
+     {
+      "id": "cloud-3-12",
+      "title": "3.12 침해사고 사례 분석"
+     },
+     {
+      "id": "cloud-3-13",
+      "title": "3.13 3사 보안 인증서 로드맵"
+     }
+    ]
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "key": "cust",
+   "label": "고객 관리 층",
+   "unit": "/8",
+   "good": 2,
+   "bad": 6
+  },
+  {
+   "key": "prov",
+   "label": "제공자 관리 층",
+   "unit": "/8"
+  },
+  {
+   "key": "pub",
+   "label": "외부 공개 경로",
+   "unit": "개",
+   "good": 0,
+   "bad": 1
+  }
+ ],
+ "legend": [
+  {
+   "kind": "req",
+   "label": "외부 요청"
+  },
+  {
+   "kind": "res",
+   "label": "응답(데이터 반출)"
+  }
+ ],
+ "glossary": [
+  {
+   "term": "온프레미스",
+   "def": "회사가 직접 산 서버를 자기 건물에 두고 운영하는 방식"
+  },
+  {
+   "term": "IaaS",
+   "def": "Infrastructure as a Service. 가상 서버·저장소·네트워크를 빌려 쓰는 모델"
+  },
+  {
+   "term": "PaaS",
+   "def": "Platform as a Service. 코드만 올리면 실행 환경은 업체가 관리하는 모델"
+  },
+  {
+   "term": "SaaS",
+   "def": "Software as a Service. 완성된 프로그램을 구독해 로그인해서 쓰는 모델"
+  },
+  {
+   "term": "하이퍼바이저",
+   "def": "컴퓨터 한 대를 여러 대의 가상 서버로 나눠 주는 소프트웨어"
+  },
+  {
+   "term": "게스트 OS",
+   "def": "가상 서버 안에 설치하는 운영체제(윈도우, 리눅스 등)"
+  },
+  {
+   "term": "미들웨어",
+   "def": "애플리케이션과 운영체제 사이에서 공통 기능을 제공하는 소프트웨어"
+  },
+  {
+   "term": "런타임",
+   "def": "작성한 코드를 실제로 실행해 주는 환경"
+  },
+  {
+   "term": "패치",
+   "def": "소프트웨어의 결함·보안 구멍을 고치는 업데이트"
+  },
+  {
+   "term": "보안그룹",
+   "def": "클라우드에서 어떤 접속을 허용할지 정하는 방화벽 규칙"
+  },
+  {
+   "term": "IAM",
+   "def": "Identity and Access Management. 누가 무엇을 할 수 있는지 정하는 권한 관리"
+  },
+  {
+   "term": "버킷",
+   "def": "클라우드 오브젝트 스토리지의 파일 보관함 단위"
+  },
+  {
+   "term": "인젝션",
+   "def": "입력값에 명령을 섞어 프로그램을 속이는 공격"
+  },
+  {
+   "term": "공격면",
+   "def": "공격자가 노릴 수 있는 지점의 범위"
+  },
+  {
+   "term": "신뢰 경계",
+   "def": "고객이 설정을 바꿀 수 있는 범위와 업체가 전담하는 범위 사이의 선"
+  }
+ ],
+ "goals": [
+  {
+   "text": "IaaS·PaaS·SaaS에서 누가 어느 층을 관리하는지 구분한다",
+   "step": 3,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "text": "'클라우드니까 보안은 알아서 해준다'는 오해를 반박한다",
+   "step": 4
+  },
+  {
+   "text": "버킷 공개 사고가 왜 고객 책임인지 설명한다",
+   "step": 5
+  },
+  {
+   "text": "Security OF / IN the Cloud를 구분하고 면접형 질문에 답한다",
+   "step": 7
+  }
+ ],
+ "steps": [
+  {
+   "short": "온프레미스",
+   "chapter": "setup",
+   "title": "기준선: 8개 층이 전부 내 책임",
+   "body": [
+    "클라우드 보안의 첫 질문은 '이 부분은 누가 지키나?'다. 화면의 탑은 서비스 하나가 돌아가는 데 필요한 <span class='term'>8개 층</span>을 아래(실제 기계)부터 위(사용자가 쓰는 프로그램)까지 쌓은 것이다. 색이 답이다: <b>주황 = 고객(나)</b>, <b>파랑 = 클라우드 업체(제공자)</b>.",
+    "8개 층(아래부터): 스토리지·네트워킹(물리 장비) → 서버(실제 컴퓨터) → 가상화(하이퍼바이저) → 게스트 OS → 미들웨어 → 런타임 → 데이터 → 애플리케이션.",
+    "자기 회사 건물에 서버를 두는 <span class='term'>온프레미스</span>에서는 전원·냉각·물리 보안부터 프로그램까지 전부 직접 관리한다. 그래서 탑 전체가 주황이다.",
+    "비유: 온프레미스는 <b>내가 직접 지은 집</b>이다. 배관도, 전기도, 문단속도 다 내 일이다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "다음 세 스텝에서는 넘어갈 층이 빗금과 '?'로 표시된다. 가이드의 문제를 먼저 풀면 그림에서 정답 색이 열린다."
+   },
+   "changes": [
+    "+ 8개 층 탑(전부 고객 = 주황)"
+   ],
+   "metrics": {
+    "cust": 8,
+    "prov": 0,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그"
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "온프레미스",
+      "lines": [
+       "주황 = 고객 · 파랑 = 제공자",
+       "지금은 8개 층 전부 주황",
+       "비유: 내가 직접 지은 집"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   }
+  },
+  {
+   "short": "IaaS 예측",
+   "chapter": "technique",
+   "title": "IaaS: 빗금 친 3개 층은 누구 책임일까?",
+   "body": [
+    "<span class='term'>IaaS</span>(Infrastructure as a Service, 인프라를 빌려 쓰는 서비스)는 클라우드 업체의 가상 서버를 빌리는 모델이다. 고객은 빌린 가상 서버에 운영체제(게스트 OS)부터 직접 설치한다.",
+    "비유: <b>빈 건물을 임대</b>한 것과 같다. 인테리어와 가구는 내가 들인다. 그렇다면 건물 뼈대·전기·수도에 해당하는 아래 3개 층(가상화·서버·스토리지/네트워킹)은 누가 관리할까? 아래 문제로 먼저 예측해 보자."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힌트: 빈 건물을 빌린 사람은 건물 뼈대를 직접 고치지 않는다."
+   },
+   "changes": [
+    "~ 아래 3개 층: 예측 대기(빗금 + ?)",
+    "~ 문제를 풀면 색이 확정된다"
+   ],
+   "metrics": {
+    "cust": "?",
+    "prov": "?",
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그"
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: IaaS",
+      "lines": [
+       "빗금 친 3개 층은 누구 책임일까?",
+       "비유: 빈 건물 임대",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "IaaS에서 가상화·서버·스토리지/네트워킹 3개 층은 누가 관리할까?",
+    "options": [
+     {
+      "text": "고객(나)",
+      "why": "고객은 빌린 가상 서버에 OS부터 올린다. 그 아래 기계와 가상화는 손댈 수 없다."
+     },
+     {
+      "text": "클라우드 업체(제공자)",
+      "why": "빌려 주는 쪽이 기계·네트워크 장비·가상화를 운영한다.",
+      "correct": true
+     },
+     {
+      "text": "층마다 반반씩 나눠 관리",
+      "why": "이 3개 층은 고객이 설정할 수 없는 영역이라 반반이 아니다."
+     }
+    ],
+    "explain": "IaaS에서 고객은 운영체제 업데이트(패치), OS 계정, 방화벽 규칙(보안그룹)을 직접 맡는다. 주의: 탑의 '네트워킹'은 <b>물리</b> 네트워크(장비·회선)다. 그 위에서 어떤 접속을 허용할지 정하는 보안그룹 규칙은 고객이 설정한다.",
+    "reveal": {
+     "metrics": {
+      "cust": 5,
+      "prov": 3
+     },
+     "scene": {
+      "entities": {
+       "net": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "스토리지·네트워킹"
+        ],
+        "sub": "디스크·회선",
+        "tags": [
+         {
+          "text": "물리 장비만",
+          "tone": "paper"
+         }
+        ]
+       },
+       "srv": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 18,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "서버(물리 호스트)"
+        ],
+        "sub": "실제 컴퓨터"
+       },
+       "virt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 36,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "가상화(하이퍼바이저)"
+        ],
+        "sub": "1대를 여러 대로 나눔"
+       },
+       "os": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 54,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "게스트 OS"
+        ],
+        "sub": "가상 서버의 윈도우/리눅스",
+        "tags": [
+         {
+          "text": "OS 패치는 고객",
+          "tone": "paper"
+         }
+        ]
+       },
+       "mw": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 72,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "미들웨어"
+        ],
+        "sub": "앱과 OS를 잇는 공용 SW"
+       },
+       "rt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 90,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "런타임"
+        ],
+        "sub": "코드를 돌리는 실행 환경"
+       },
+       "data": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 108,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "데이터"
+        ],
+        "sub": "고객 정보·파일·로그"
+       },
+       "app": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 126,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "glyph": "globe",
+        "label": [
+         "애플리케이션"
+        ],
+        "sub": "사용자가 쓰는 프로그램"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: IaaS",
+        "lines": [
+         "제공자 ▸ 가상화 · 서버 · 물리 네트워크",
+         "고객 ▸ OS 패치 · 계정 · 보안그룹 규칙",
+         "비유: 뼈대·전기·수도는 건물주"
+        ]
+       }
+      },
+      "links": {},
+      "flows": []
+     }
+    }
+   }
+  },
+  {
+   "short": "PaaS 예측",
+   "chapter": "technique",
+   "title": "PaaS: 이번엔 어디까지 넘어갈까?",
+   "body": [
+    "<span class='term'>PaaS</span>(Platform as a Service, 개발 플랫폼을 빌려 쓰는 서비스)에서 고객은 자기가 만든 코드와 데이터만 올린다. 비유: <b>가구까지 갖춘 공유 오피스</b>에 내 업무 자료만 들고 들어가는 것.",
+    "그렇다면 가운데 3개 층(게스트 OS·미들웨어·런타임)은 누구 몫일까?"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힌트: 공유 오피스 입주자는 책상과 냉난방 설비를 직접 관리하지 않는다."
+   },
+   "changes": [
+    "~ 아래 3개 층: 제공자(파랑)로 확정",
+    "~ 게스트 OS·미들웨어·런타임: 예측 대기(빗금 + ?)"
+   ],
+   "metrics": {
+    "cust": "?",
+    "prov": "?",
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그"
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: PaaS",
+      "lines": [
+       "빗금 친 3개 층은 누구 책임일까?",
+       "비유: 가구 갖춘 공유 오피스",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "PaaS에서 게스트 OS·미들웨어·런타임은 누가 관리할까?",
+    "options": [
+     {
+      "text": "고객(나)",
+      "why": "PaaS 고객은 코드와 데이터만 올린다. 실행 환경은 직접 관리하지 않는다."
+     },
+     {
+      "text": "클라우드 업체(제공자)",
+      "why": "실행 환경 전체를 업체가 갖춰 두고 관리한다.",
+      "correct": true
+     },
+     {
+      "text": "게스트 OS만 고객, 나머지는 업체",
+      "why": "PaaS에서는 운영체제 업데이트도 고객이 신경 쓸 필요가 없다."
+     }
+    ],
+    "explain": "PaaS에서는 운영체제·미들웨어·런타임까지 업체가 관리한다. 하지만 내가 짠 코드의 보안 구멍(예: 인젝션, 입력값으로 프로그램을 속이는 공격)은 여전히 내 책임이다.",
+    "reveal": {
+     "metrics": {
+      "cust": 2,
+      "prov": 6
+     },
+     "scene": {
+      "entities": {
+       "net": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "스토리지·네트워킹"
+        ],
+        "sub": "디스크·회선"
+       },
+       "srv": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 18,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "서버(물리 호스트)"
+        ],
+        "sub": "실제 컴퓨터"
+       },
+       "virt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 36,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "가상화(하이퍼바이저)"
+        ],
+        "sub": "1대를 여러 대로 나눔"
+       },
+       "os": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 54,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "게스트 OS"
+        ],
+        "sub": "가상 서버의 윈도우/리눅스"
+       },
+       "mw": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 72,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "미들웨어"
+        ],
+        "sub": "앱과 OS를 잇는 공용 SW"
+       },
+       "rt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 90,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "런타임"
+        ],
+        "sub": "코드를 돌리는 실행 환경"
+       },
+       "data": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 108,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "데이터"
+        ],
+        "sub": "고객 정보·파일·로그"
+       },
+       "app": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 126,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "glyph": "globe",
+        "label": [
+         "애플리케이션"
+        ],
+        "sub": "사용자가 쓰는 프로그램",
+        "tags": [
+         {
+          "text": "코드 취약점은 고객",
+          "tone": "paper"
+         }
+        ]
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: PaaS",
+        "lines": [
+         "제공자 ▸ + 게스트 OS · 미들웨어 · 런타임",
+         "고객 ▸ 앱 코드 · 데이터 · 그 설정",
+         "비유: 가구·설비는 운영사 몫"
+        ]
+       }
+      },
+      "links": {},
+      "flows": []
+     }
+    }
+   }
+  },
+  {
+   "short": "SaaS 예측",
+   "chapter": "technique",
+   "title": "SaaS: 남은 두 층의 답은 같을까?",
+   "body": [
+    "<span class='term'>SaaS</span>(Software as a Service, 완성된 소프트웨어를 구독해서 쓰는 서비스)는 웹메일처럼 로그인해서 바로 쓰는 형태다. 비유: <b>호텔</b>. 남은 2개 층, 프로그램(애플리케이션)과 그 안의 데이터는 각각 누구 몫일까? 둘의 답이 같을까?"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힌트: 그 데이터의 주인이 누구인지 떠올려 보자."
+   },
+   "changes": [
+    "~ 게스트 OS·미들웨어·런타임: 제공자(파랑)로 확정",
+    "~ 애플리케이션·데이터: 예측 대기(빗금 + ?)"
+   ],
+   "metrics": {
+    "cust": "?",
+    "prov": "?",
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "gray",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램",
+      "tags": [
+       {
+        "text": "?",
+        "tone": "amber"
+       }
+      ],
+      "pending": 1
+     },
+     "pn": {
+      "type": "panel",
+      "title": "예측: SaaS",
+      "lines": [
+       "애플리케이션은 누구 책임?",
+       "데이터는 누구 책임? (비유: 호텔)",
+       "가이드의 문제를 먼저 풀어 보자"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "SaaS에서 애플리케이션 층과 데이터 층은 각각 누구 몫일까?",
+    "options": [
+     {
+      "text": "둘 다 업체",
+      "why": "프로그램은 업체가 운영하지만, 그 안에 넣은 데이터의 주인은 고객이다."
+     },
+     {
+      "text": "애플리케이션은 업체, 데이터는 고객",
+      "why": "위층(프로그램)이 넘어가도 데이터와 '누가 볼 수 있나'는 고객에게 남는다.",
+      "correct": true
+     },
+     {
+      "text": "둘 다 고객",
+      "why": "SaaS는 완성된 프로그램을 업체가 운영하는 모델이다."
+     }
+    ],
+    "explain": "데이터는 어떤 모델에서도 소유권과 1차 책임이 고객에게 있다. 호텔이 방을 청소해 줘도 <b>내 짐과 방 열쇠는 내가 챙긴다</b>.",
+    "reveal": {
+     "metrics": {
+      "cust": 1,
+      "prov": 7
+     },
+     "scene": {
+      "entities": {
+       "net": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "스토리지·네트워킹"
+        ],
+        "sub": "디스크·회선"
+       },
+       "srv": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 18,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "서버(물리 호스트)"
+        ],
+        "sub": "실제 컴퓨터"
+       },
+       "virt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 36,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "가상화(하이퍼바이저)"
+        ],
+        "sub": "1대를 여러 대로 나눔"
+       },
+       "os": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 54,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "게스트 OS"
+        ],
+        "sub": "가상 서버의 윈도우/리눅스"
+       },
+       "mw": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 72,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "미들웨어"
+        ],
+        "sub": "앱과 OS를 잇는 공용 SW"
+       },
+       "rt": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 90,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "label": [
+         "런타임"
+        ],
+        "sub": "코드를 돌리는 실행 환경"
+       },
+       "data": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 108,
+        "s": 6,
+        "h": 14,
+        "color": "orange",
+        "label": [
+         "데이터"
+        ],
+        "sub": "고객 정보·파일·로그",
+        "tags": [
+         {
+          "text": "끝까지 고객",
+          "tone": "violet"
+         }
+        ]
+       },
+       "app": {
+        "type": "block",
+        "x": 0,
+        "y": 0,
+        "z": 126,
+        "s": 6,
+        "h": 14,
+        "color": "blue",
+        "glyph": "globe",
+        "label": [
+         "애플리케이션"
+        ],
+        "sub": "사용자가 쓰는 프로그램"
+       },
+       "pn": {
+        "type": "panel",
+        "title": "정답: SaaS",
+        "lines": [
+         "제공자 ▸ + 애플리케이션",
+         "고객 ▸ 데이터 · 사용자 접근 관리",
+         "비유: 청소는 호텔, 짐·열쇠는 나"
+        ]
+       }
+      },
+      "links": {},
+      "flows": []
+     }
+    }
+   }
+  },
+  {
+   "short": "흔한 오해",
+   "chapter": "problem",
+   "title": "흔한 오해: \"클라우드니까 보안은 알아서 해준다\"",
+   "body": [
+    "SaaS까지 와도 <span class='term'>데이터</span>와 '누가 볼 수 있는가'(계정·권한·공유 설정)는 고객 몫으로 남았다. 호텔이 방을 청소해 줘도 내 짐과 방 열쇠는 내가 챙겨야 하는 것과 같다.",
+    "모델이 올라갈수록 파랑은 늘지만 주황이 0인 탑은 없다. 그런데 '클라우드로 옮겼으니 보안은 업체가 다 해 준다'고 착각하면, 내가 챙겨야 할 것(<span class='term'>IAM</span> = 누가 무엇을 할 수 있는지 정하는 권한 설정, 저장소 공개 설정, 암호화)을 아무도 점검하지 않게 된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "'클라우드 = 보안 전부 해결'은 책임 표의 어떤 칸에도 해당하지 않는다."
+   },
+   "changes": [
+    "~ 탑: SaaS 정답 상태로 확정",
+    "~ 데이터: '점검 안 함'"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "점검 안 함",
+        "tone": "amber"
+       }
+      ]
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "흔한 오해",
+      "lines": [
+       "\"파랑이 넓으니 다 맡겼다\"",
+       "→ 주황이 0인 탑은 없다",
+       "고객 영역 점검을 빠뜨리게 된다"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "다음 중 맞는 말은?",
+    "options": [
+     {
+      "text": "SaaS를 쓰면 보안 책임은 전부 업체에 있다",
+      "why": "SaaS에서도 데이터와 접근 관리는 고객 몫이다."
+     },
+     {
+      "text": "IaaS→SaaS로 갈수록 고객 책임은 줄지만 0이 되지는 않는다",
+      "why": "주황(고객) 층은 줄어들지만 데이터 층은 끝까지 남는다.",
+      "correct": true
+     },
+     {
+      "text": "클라우드로 옮기면 IAM 설정은 업체가 대신 점검해 준다",
+      "why": "IAM(권한 설정)은 고객이 설정하고 점검하는 영역이다."
+     }
+    ],
+    "explain": "오해의 핵심은 넓어진 파랑을 '전부'로 착각하는 것이다."
+   }
+  },
+  {
+   "short": "버킷 공개",
+   "chapter": "problem",
+   "title": "사고 시나리오: 버킷이 '누구나 읽기'로 열려 있다",
+   "body": [
+    "한 팀이 '업체가 알아서 지켜 준다'고 믿고, 클라우드 파일 보관함(<span class='term'>버킷</span>)에 고객 데이터와 로그를 저장했다. 그런데 보관함 설정이 실수로 '누구나 읽기'로 열려 있었다. 인터넷의 누구든 그 파일을 그대로 볼 수 있다.",
+    "호텔로 치면 <b>방문을 활짝 열어 두고 외출한 것</b>이다. 이것은 일반화된 예시다(특정 회사·사건 아님). 이런 사고가 고객 쪽 설정에서 많이 난다는 말은 업계에서 반복되지만, 구체적 비율은 확인된 출처가 없어 적지 않는다(정보 부족)."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힌트: 버킷 '안의 데이터'와 '누가 읽을 수 있나(접근 정책)'는 탑 맨 아래 스토리지 층이 아니라 <b>데이터 층(주황)</b>에 해당한다."
+   },
+   "changes": [
+    "+ 외부 누구나(인터넷)",
+    "+ 공개 경로: 외부 → 데이터",
+    "~ 데이터: '누구나 읽기'"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 1
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "누구나 읽기",
+        "tone": "red"
+       }
+      ]
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "crowd": {
+      "type": "crowd",
+      "x0": -18,
+      "x1": -14,
+      "y0": -4,
+      "y1": 0,
+      "count": 9,
+      "label": "외부 누구나(인터넷)"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "사고 시나리오(일반화)",
+      "lines": [
+       "버킷 접근 정책 = 누구나 읽기",
+       "비유: 방문을 열어 둔 채 외출",
+       "→ 누구 책임인지 정하고 다음으로"
+      ]
+     }
+    },
+    "links": {
+     "pub": {
+      "from": "crowd",
+      "to": "data",
+      "pts": [
+       "crowd",
+       "data"
+      ],
+      "style": "dashed",
+      "label": "누구나 읽기"
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "pub"
+      ],
+      "rate": 1.4,
+      "kind": "req",
+      "bounce": true,
+      "hold": 0.25
+     }
+    ]
+   },
+   "quiz": {
+    "q": "이 사고는 누구 책임일까?",
+    "options": [
+     {
+      "text": "클라우드 업체: 버킷은 업체의 스토리지에 있으니까",
+      "why": "스토리지 장비는 업체 몫이지만, 버킷을 누가 읽게 할지는 고객이 정한다."
+     },
+     {
+      "text": "이 팀(고객): 접근 정책은 고객이 설정하니까",
+      "why": "'누구나 읽기'로 연 것은 고객이 정한 접근 정책이다.",
+      "correct": true
+     },
+     {
+      "text": "공동 책임이라 누구 책임도 아니다",
+      "why": "책임 공유는 책임이 사라진다는 뜻이 아니라, 항목마다 주인이 정해져 있다는 뜻이다."
+     }
+    ],
+    "explain": "방문을 연 사람은 호텔이 아니라 투숙객이다."
+   }
+  },
+  {
+   "short": "고객 레버",
+   "chapter": "solution",
+   "title": "해결: 고객이 점검할 세 가지 레버",
+   "body": [
+    "파일이 놓인 기계·하이퍼바이저·네트워크(파랑)는 업체가 지킨다. 하지만 '이 보관함을 누가 읽을 수 있는가'라는 <span class='term'>접근 정책</span>은 주황 데이터 층, 처음부터 끝까지 고객이 정한다.",
+    "고객이 점검할 것은 세 가지다: <span class='term'>IAM 정책</span>(누가 무엇을 할 수 있나), 저장소 공개 권한(버킷/스토리지 권한), 데이터 암호화 설정. 공개 경로를 막으면 외부 요청은 데이터에 닿기 전에 실패한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "구체적인 점검 방법은 3.2(IAM)·3.4(스토리지 권한) lesson에서 다룬다."
+   },
+   "changes": [
+    "~ 공개 경로 → 차단",
+    "~ 데이터: '비공개'",
+    "~ 패널: 고객 레버 3가지"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "비공개",
+        "tone": "green"
+       }
+      ]
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "crowd": {
+      "type": "crowd",
+      "x0": -18,
+      "x1": -14,
+      "y0": -4,
+      "y1": 0,
+      "count": 9,
+      "label": "외부 누구나(인터넷)"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "정답: 고객 책임",
+      "lines": [
+       "① IAM 정책",
+       "② 버킷/스토리지 권한",
+       "③ 데이터 암호화 설정"
+      ]
+     }
+    },
+    "links": {
+     "pub": {
+      "from": "crowd",
+      "to": "data",
+      "pts": [
+       "crowd",
+       "data"
+      ],
+      "style": "cut",
+      "label": "차단",
+      "fail": 1
+     }
+    },
+    "flows": [
+     {
+      "route": [
+       "pub"
+      ],
+      "rate": 1.2,
+      "kind": "req"
+     }
+    ]
+   }
+  },
+  {
+   "short": "3사·면접",
+   "chapter": "insight",
+   "title": "같은 개념, 3사의 이름 — 그리고 면접 질문",
+   "body": [
+    "세 클라우드 업체 모두 이 개념을 공식 문서로 설명한다. AWS는 <span class='term'>Shared Responsibility Model</span>(책임 공유 모델)이라고 부르고, 파랑을 'Security <b>of</b> the Cloud'(클라우드 자체의 보안), 주황을 'Security <b>in</b> the Cloud'(고객이 클라우드 안에 둔 것의 보안)로 나눈다.",
+    "Azure는 'Shared responsibility in the cloud', GCP는 'Shared responsibility and shared fate'라는 이름을 쓴다. GCP의 <span class='term'>Shared Fate</span>(운명 공유)는 업체가 고객의 보안 성공에 더 적극적으로 관여한다는 뜻이다. Azure의 세부 구분 문구는 정보 부족.",
+    "이 경계는 클라우드 보안 직무 면접의 기초 질문으로 자주 쓰인다고 알려져 있다(집계 근거는 정보 부족). 예: \"S3(AWS의 파일 보관 서비스) 버킷이 공개되어 유출됐다면 AWS 책임인가 고객 책임인가?\" 앞 스텝에서 답한 바로 그 질문이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "세 공식 문서는 lesson 작성 세션에서 직접 열어 확인하지 못했다(confidence mid). 원문: aws.amazon.com/compliance/shared-responsibility-model/ · learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility"
+   },
+   "changes": [
+    "- 외부 누구나와 공개 경로",
+    "~ 서버 층: Security OF the Cloud",
+    "~ 데이터 층: Security IN the Cloud"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터",
+      "tags": [
+       {
+        "text": "Security OF the Cloud",
+        "tone": "paper"
+       }
+      ]
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "Security IN the Cloud",
+        "tone": "violet"
+       }
+      ]
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "3사 공식 명칭",
+      "lines": [
+       "AWS ▸ Shared Responsibility Model",
+       "Azure ▸ Shared responsibility in the cloud",
+       "GCP ▸ Shared responsibility and shared fate"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "quiz": {
+    "q": "\"S3 버킷이 공개되어 데이터가 유출됐다.\" AWS 표현으로 이건 어느 영역의 문제일까?",
+    "options": [
+     {
+      "text": "Security OF the Cloud (AWS 책임)",
+      "why": "OF는 AWS가 운영하는 기반 시설(물리·가상화 등)의 보안이다."
+     },
+     {
+      "text": "Security IN the Cloud (고객 책임)",
+      "why": "고객이 클라우드 안에 둔 데이터와 그 접근 설정은 IN 영역이다.",
+      "correct": true
+     },
+     {
+      "text": "둘 다 아니다",
+      "why": "책임 공유 모델에서는 모든 항목이 둘 중 한쪽에 속한다."
+     }
+    ],
+    "explain": "S3는 AWS의 파일 보관 서비스다. 6번 스텝의 결론을 AWS 용어로 말하면 이렇게 된다."
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "트레이드오프: 관리 부담 vs 설정 실수 가능 영역",
+   "body": [
+    "IaaS는 주황이 5개 층이라 운영체제 업데이트·방화벽 규칙까지 직접 챙겨야 한다. SaaS로 갈수록 내가 챙길 일이 줄고, 설정을 잘못할 수 있는 곳(<span class='term'>공격면</span>, 공격자가 노릴 수 있는 지점)도 좁아진다.",
+    "그래도 0은 아니다. 반대로 주황이 많다는 것은 내가 직접 설정을 바꿀 수 있는 범위가 넓다는 뜻이기도 하다. 이 lesson에서는 주황(고객이 설정을 바꿀 수 있는 범위)과 파랑(업체가 전담해 고객이 건드릴 수 없는 범위) 사이의 선을 <span class='term'>신뢰 경계</span>라고 부른다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "오른쪽 위 'IaaS로 비교'를 켜고 끄며 주황이 얼마나 늘고 주는지 비교해 보자."
+   },
+   "changes": [
+    "- 3사 명칭 태그",
+    "~ 패널: IaaS vs SaaS 비교"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그"
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "트레이드오프 (지금: SaaS)",
+      "lines": [
+       "주황 1층 · 설정 실수 영역 좁음",
+       "관리 부담 가장 작음",
+       "그래도 주황은 0이 아니다"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "controls": [
+    {
+     "id": "iaas",
+     "label": "IaaS로 비교",
+     "patch": {
+      "metrics": {
+       "cust": 5,
+       "prov": 3
+      },
+      "scene": {
+       "entities": {
+        "net": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "s": 6,
+         "h": 14,
+         "color": "blue",
+         "label": [
+          "스토리지·네트워킹"
+         ],
+         "sub": "디스크·회선"
+        },
+        "srv": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 18,
+         "s": 6,
+         "h": 14,
+         "color": "blue",
+         "label": [
+          "서버(물리 호스트)"
+         ],
+         "sub": "실제 컴퓨터"
+        },
+        "virt": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 36,
+         "s": 6,
+         "h": 14,
+         "color": "blue",
+         "label": [
+          "가상화(하이퍼바이저)"
+         ],
+         "sub": "1대를 여러 대로 나눔"
+        },
+        "os": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 54,
+         "s": 6,
+         "h": 14,
+         "color": "orange",
+         "label": [
+          "게스트 OS"
+         ],
+         "sub": "가상 서버의 윈도우/리눅스"
+        },
+        "mw": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 72,
+         "s": 6,
+         "h": 14,
+         "color": "orange",
+         "label": [
+          "미들웨어"
+         ],
+         "sub": "앱과 OS를 잇는 공용 SW"
+        },
+        "rt": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 90,
+         "s": 6,
+         "h": 14,
+         "color": "orange",
+         "label": [
+          "런타임"
+         ],
+         "sub": "코드를 돌리는 실행 환경"
+        },
+        "data": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 108,
+         "s": 6,
+         "h": 14,
+         "color": "orange",
+         "label": [
+          "데이터"
+         ],
+         "sub": "고객 정보·파일·로그"
+        },
+        "app": {
+         "type": "block",
+         "x": 0,
+         "y": 0,
+         "z": 126,
+         "s": 6,
+         "h": 14,
+         "color": "orange",
+         "glyph": "globe",
+         "label": [
+          "애플리케이션"
+         ],
+         "sub": "사용자가 쓰는 프로그램"
+        },
+        "pn": {
+         "type": "panel",
+         "title": "트레이드오프 (지금: IaaS)",
+         "lines": [
+          "주황 5층 · 설정 실수 영역 넓음",
+          "OS 패치·방화벽 규칙까지 직접",
+          "토글을 끄면 SaaS로 돌아간다"
+         ]
+        }
+       },
+       "links": {},
+       "flows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "recap",
+   "title": "Recap: 주황이 0인 탑은 없다",
+   "body": [
+    "한 문장으로: 모델이 올라갈수록 파랑(업체 책임)은 늘지만, 주황(고객 책임)은 절대 0이 되지 않는다. 직접 지은 집 → 빈 건물 임대 → 공유 오피스 → 호텔로 갈수록 할 일은 줄어도, <b>내 짐과 열쇠는 끝까지 내 몫</b>이다.",
+    "<table class='tbl'><caption>모델별 관리 주체(위가 애플리케이션)</caption><thead><tr><th>층</th><th>온프레미스</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead><tbody><tr><th>애플리케이션</th><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td></tr><tr><th>데이터</th><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td><td class='c'>고객</td></tr><tr><th>런타임</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>미들웨어</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>게스트 OS</th><td class='c'>고객</td><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>가상화</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>서버</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr><tr><th>스토리지·네트워킹</th><td class='c'>고객</td><td class='p'>업체</td><td class='p'>업체</td><td class='p'>업체</td></tr></tbody></table>",
+    "<ul><li>IaaS/PaaS/SaaS는 '클라우드 업체가 어디까지 대신 관리해주는가'로 구분한다. IaaS는 가상화 아래, PaaS는 런타임까지, SaaS는 애플리케이션까지 업체 몫이다.</li><li>어떤 모델에서도 데이터와 '누가 접근할 수 있는가'는 고객에게 남는다.</li><li>사고는 흔히 기계·가상화 계층이 아니라 고객 쪽 설정(IAM 정책, 저장소 공개 권한, 암호화)에서 난다고 알려져 있다. 구체적 통계는 정보 부족.</li><li>AWS/Azure/GCP는 같은 개념을 각각 Shared Responsibility Model / Shared responsibility in the cloud / Shared responsibility and shared fate로 문서화한다.</li><li>다음 lesson 3.2 IAM에서 '주황 영역을 어떻게 관리하는가'로 이어진다.</li></ul>",
+    "<b>비유가 깨지는 곳</b>: 호텔은 방 단위로 책임이 나뉘지만, 실제 클라우드는 같은 층 안에서도 항목마다 나뉜다. 예를 들어 네트워크 장비는 업체 몫이어도, 어떤 접속을 허용할지(보안그룹 규칙)는 고객이 정한다."
+   ],
+   "callout": {
+    "kind": "next",
+    "text": "자가 점검: IaaS에서 게스트 OS 패치는 누구 책임인가? PaaS에서는? 'SaaS를 쓰면 보안 책임이 없다'는 말은 왜 틀렸는가?"
+   },
+   "changes": [
+    "~ 패널: 모델별 주황 층 수 요약"
+   ],
+   "metrics": {
+    "cust": 1,
+    "prov": 7,
+    "pub": 0
+   },
+   "scene": {
+    "entities": {
+     "net": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "스토리지·네트워킹"
+      ],
+      "sub": "디스크·회선"
+     },
+     "srv": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "서버(물리 호스트)"
+      ],
+      "sub": "실제 컴퓨터"
+     },
+     "virt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "가상화(하이퍼바이저)"
+      ],
+      "sub": "1대를 여러 대로 나눔"
+     },
+     "os": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "게스트 OS"
+      ],
+      "sub": "가상 서버의 윈도우/리눅스"
+     },
+     "mw": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 72,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "미들웨어"
+      ],
+      "sub": "앱과 OS를 잇는 공용 SW"
+     },
+     "rt": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 90,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "label": [
+       "런타임"
+      ],
+      "sub": "코드를 돌리는 실행 환경"
+     },
+     "data": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 108,
+      "s": 6,
+      "h": 14,
+      "color": "orange",
+      "label": [
+       "데이터"
+      ],
+      "sub": "고객 정보·파일·로그",
+      "tags": [
+       {
+        "text": "항상 고객",
+        "tone": "violet"
+       }
+      ]
+     },
+     "app": {
+      "type": "block",
+      "x": 0,
+      "y": 0,
+      "z": 126,
+      "s": 6,
+      "h": 14,
+      "color": "blue",
+      "glyph": "globe",
+      "label": [
+       "애플리케이션"
+      ],
+      "sub": "사용자가 쓰는 프로그램"
+     },
+     "pn": {
+      "type": "panel",
+      "title": "주황(고객) 층 수",
+      "lines": [
+       "온프레미스 8 → IaaS 5",
+       "→ PaaS 2 → SaaS 1",
+       "데이터는 끝까지 고객"
+      ]
+     }
+    },
+    "links": {},
+    "flows": []
+   },
+   "review": [
+    {
+     "q": "PaaS에서 운영체제 업데이트(패치)는 누구 몫일까?",
+     "options": [
+      {
+       "text": "고객",
+       "why": "IaaS라면 고객 몫이지만 PaaS에서는 업체가 맡는다."
+      },
+      {
+       "text": "업체",
+       "why": "PaaS는 게스트 OS부터 런타임까지 업체가 관리한다.",
+       "correct": true
+      },
+      {
+       "text": "고객과 업체가 반반",
+       "why": "운영체제 층 전체가 업체 몫이다."
+      }
+     ]
+    },
+    {
+     "q": "어떤 모델에서도 고객 몫으로 남는 것은?",
+     "options": [
+      {
+       "text": "하이퍼바이저",
+       "why": "IaaS부터 업체 몫이다."
+      },
+      {
+       "text": "데이터와 '누가 접근할 수 있나'",
+       "why": "SaaS에서도 끝까지 남는다.",
+       "correct": true
+      },
+      {
+       "text": "런타임",
+       "why": "PaaS부터 업체 몫이다."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+};
+
+/* ================= ENGINE (lesson-agnostic) ================= */
+const Engine = (function(){
+  const NS = "http://www.w3.org/2000/svg";
+  const iso = (x,y,z=0) => [14*(x+y), 7*(x-y) - z];
+  const EASE = {
+    inOut: t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2,
+    out: t => 1 - Math.pow(1-t,3),
+    back: t => 1 + 2.35*Math.pow(t-1,3) + 1.35*Math.pow(t-1,2)
+  };
+  const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+  const f = n => Math.round(n*10)/10;
+  const P = p => f(p[0]) + " " + f(p[1]);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const textW = (s,size) => { let w=0; for (const ch of String(s)) w += ch.charCodeAt(0) > 0x2e80 ? size : size*0.6; return w; };
+
+  function roundPath(pts, r, closed){
+    const n = pts.length; if (n < 2) return "";
+    const cut = (a,b,dist) => { const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, k=Math.min(dist,L/2)/L; return [a[0]+dx*k, a[1]+dy*k]; };
+    if (closed){
+      let d = "";
+      for (let i=0;i<n;i++){
+        const p=pts[i], a=cut(p,pts[(i-1+n)%n],r), b=cut(p,pts[(i+1)%n],r);
+        d += (i?"L":"M") + P(a) + "Q" + P(p) + " " + P(b);
+      }
+      return d + "Z";
+    }
+    let d = "M" + P(pts[0]);
+    for (let i=1;i<n-1;i++){
+      const p=pts[i], a=cut(p,pts[i-1],r), b=cut(p,pts[i+1],r);
+      d += "L" + P(a) + "Q" + P(p) + " " + P(b);
+    }
+    return d + "L" + P(pts[n-1]);
+  }
+
+  const GLYPH = {
+    server:'<rect x="-8" y="-9" width="16" height="7" rx="2"/><rect x="-8" y="2" width="16" height="7" rx="2"/><circle cx="-4" cy="-5.5" r="1"/><circle cx="-4" cy="5.5" r="1"/>',
+    balancer:'<circle cx="0" cy="-6" r="3"/><path d="M0 -3V2M0 2L-7 8M0 2L7 8M0 2V8"/>',
+    database:'<ellipse cx="0" cy="-6" rx="8" ry="3"/><path d="M-8 -6V6A8 3 0 0 0 8 6V-6M-8 0A8 3 0 0 0 8 0"/>',
+    globe:'<circle r="9"/><ellipse rx="4" ry="9"/><path d="M-9 0H9"/>',
+    lock:'<rect x="-7" y="-2" width="14" height="10" rx="2"/><path d="M-4 -2V-5A4 4 0 0 1 4 -5V-2"/>',
+    key:'<circle cx="-4" cy="0" r="4"/><path d="M0 0H9M6 0V4M9 0V3"/>',
+    shield:'<path d="M0 -9L8 -6V0C8 5 4 8 0 9C-4 8 -8 5 -8 0V-6Z"/>',
+    cpu:'<rect x="-6" y="-6" width="12" height="12" rx="2"/><path d="M-3 -6V-9M3 -6V-9M-3 6V9M3 6V9M-6 -3H-9M-6 3H-9M6 -3H9M6 3H9"/>',
+    file:'<path d="M-6 -9H3L7 -5V9H-6ZM3 -9V-5H7M-3 -1H4M-3 3H4"/>',
+    user:'<circle cx="0" cy="-4" r="4"/><path d="M-7 8C-7 3 -4 1 0 1C4 1 7 3 7 8"/>',
+    cloud:'<path d="M-7 5H6A4 4 0 0 0 6 -3A6 6 0 0 0 -5 -3A4 4 0 0 0 -7 5Z"/>',
+    alert:'<path d="M0 -9L9 7H-9Z"/><path d="M0 -3V2M0 4.5V5"/>'
+  };
+
+  function pill(cx, cy, text, tone){
+    const t = THEME.tags[tone||"paper"] || THEME.tags.paper;
+    const w = textW(text,10.5) + 14;
+    return `<g transform="translate(${f(cx-w/2)},${f(cy-9)})"><rect width="${f(w)}" height="18" rx="9" fill="${t[0]}" stroke="${THEME.ink}" stroke-width="1.2"/><text x="${f(w/2)}" y="12.6" text-anchor="middle" class="pill-t" fill="${t[1]}">${esc(text)}</text></g>`;
+  }
+  function tagRow(cx, cy, tags){
+    if (!tags || !tags.length) return "";
+    const ws = tags.map(t => textW(t.text,10.5)+14); const tot = ws.reduce((a,b)=>a+b,0) + 4*(tags.length-1);
+    let x = cx - tot/2, s = "";
+    tags.forEach((t,i) => { s += pill(x + ws[i]/2, cy, t.text, t.tone); x += ws[i] + 4; });
+    return s;
+  }
+  function labelLines(cx, y0, lines, sub){
+    let s = "", y = y0, maxW = 0;
+    (lines||[]).forEach(l => { s += `<text class="ent-label" x="${f(cx)}" y="${f(y)}" text-anchor="middle">${esc(l)}</text>`; maxW = Math.max(maxW, textW(l,12)); y += 14; });
+    if (sub){ s += `<text class="ent-sub" x="${f(cx)}" y="${f(y)}" text-anchor="middle">${esc(sub)}</text>`; maxW = Math.max(maxW, textW(sub,11)); y += 13; }
+    return {s, bottom:y, w:maxW};
+  }
+  function bbox(pts, extra){
+    const b=[Infinity,Infinity,-Infinity,-Infinity];
+    pts.concat(extra||[]).forEach(p => { b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); });
+    return b;
+  }
+  function boxGeom(x0,x1,y0,y1,h,z0){
+    z0=z0||0;
+    const A=iso(x0,y0,z0),B=iso(x1,y0,z0),C=iso(x1,y1,z0),D=iso(x0,y1,z0);
+    const up = p => [p[0], p[1]-h];
+    return {A,B,C,D,Ah:up(A),Bh:up(B),Ch:up(C),Dh:up(D)};
+  }
+
+  function sideLabel(x,y,lines,sub,tags){
+    const t=(lines||[]).join(" · "); let s="", w=0;
+    if (t||sub){ s=`<text class="ent-label" x="${f(x)}" y="${f(y+4)}">${esc(t)}${sub?`<tspan class="ent-sub" dx="6">${esc(sub)}</tspan>`:""}</text>`; w=textW(t,12)*1.08+(sub?textW(sub,11)*1.15+6:0); }
+    let tx=x+w+(w?12:0);
+    (tags||[]).forEach(tg=>{ const tw=textW(tg.text,10.5)+14; s+=pill(tx+tw/2,y,tg.text,tg.tone); tx+=tw+4; });
+    return {s, right:tx};
+  }
+  function rBlock(s){
+    const sz=s.s??4, h=s.h??34, hf=sz/2, c=THEME.nodes[s.color]?s.color:"blue", ink=THEME.ink, z0=s.z||0, stacked=s.z!=null;
+    const g=boxGeom(s.x-hf,s.x+hf,s.y-hf,s.y+hf,h,z0);
+    const sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah], top=[g.Ah,g.Bh,g.Ch,g.Dh], right=[g.B,g.C,g.Ch,g.Bh];
+    const ctr=iso(s.x,s.y,z0+h), gs=1.15*(sz/4);
+    const gloss=top.map(p=>[ctr[0]+(p[0]-ctr[0])*.55-4, ctr[1]+(p[1]-ctr[1])*.55-2]);
+    let body = `<g${s.dead?' class="is-dead"':''}${s.dim?' opacity=".45"':''}>`+
+      (z0>0?"":`<path d="${roundPath(sil.map(p=>[p[0]+5,p[1]+6]),9,1)}" fill="${ink}" opacity=".16" filter="url(#f-shadow)"/>`)+
+      `<path d="${roundPath(sil,9,1)}" fill="url(#side-${c})"/>`+
+      `<path d="${roundPath(right,4,1)}" fill="#3a2a14" opacity=".05"/>`+
+      `<path d="${roundPath(top,9,1)}" fill="url(#top-${c})"/>`+
+      `<path d="${roundPath(gloss,6,1)}" fill="#fff" opacity=".35"/>`+
+      `<path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" opacity=".85" transform="translate(0,1.4)"/>`+
+      `<path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}M${P(g.Bh)}L${P(g.B)}" fill="none" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/>`+
+      (s.pending?`<path d="${roundPath(sil,9,1)}" fill="url(#hatch)"/>`:"")+
+      `<path d="${roundPath(sil,9,1)}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linejoin="round"${s.pending?' stroke-dasharray="6 4"':""}/>`;
+    if (s.glyph && GLYPH[s.glyph]) body += `<g class="glyph" transform="matrix(${f(gs*100)/100},${-f(gs*50)/100},${f(gs*100)/100},${f(gs*50)/100},${f(ctr[0])},${f(ctr[1])})" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GLYPH[s.glyph]}</g>`;
+    body += `</g>`;
+    if (stacked){
+      const sl=sideLabel(g.C[0]+12,(g.C[1]+g.Ch[1])/2,s.label,s.sub,s.tags);
+      return {body, over:sl.s, poly:sil, bounds:bbox(sil,[[sl.right,g.Ch[1]-10],[sl.right,g.C[1]+4]]), depth:s.x-s.y+z0*1e-4};
+    }
+    const lab = labelLines(ctr[0], g.B[1]+16, s.label, s.sub);
+    let over = lab.s;
+    if (typeof s.cpu === "number" && s.cpu >= 0){
+      const v=Math.max(0,Math.min(1,s.cpu)), col=v<.6?THEME.good:v<.85?THEME.warn:THEME.bad, gx=g.Ch[0]+8, gy=g.Ch[1]-6;
+      over += `<g transform="translate(${f(gx)},${f(gy)})"><rect width="38" height="12" rx="6" fill="${THEME.card}" stroke="${ink}" stroke-width="1.2"/><rect x="2" y="2" width="${f(34*v)}" height="8" rx="4" fill="${col}"/></g>`;
+    }
+    over += tagRow(ctr[0], g.Dh[1]-16, s.tags);
+    const b = bbox(sil, [[ctr[0]-lab.w/2, lab.bottom],[ctr[0]+lab.w/2, lab.bottom],[ctr[0], g.Dh[1]-(s.tags&&s.tags.length?28:0)]]);
+    return {body, over, poly:sil, bounds:b, depth:s.x-s.y};
+  }
+
+  function rDb(s){
+    const r=s.r??1.6, h=s.h??30, c=iso(s.x,s.y), rx=Math.SQRT2*14*r, ry=rx/2, cx=c[0], cy=c[1], ty=cy-h, col="yellow", ink=THEME.ink;
+    const side=`M${f(cx-rx)} ${f(ty)}V${f(cy)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(cy)}V${f(ty)}Z`;
+    const body=`<g>`+
+      `<ellipse cx="${f(cx+5)}" cy="${f(cy+6)}" rx="${f(rx)}" ry="${f(ry)}" fill="${ink}" opacity=".16" filter="url(#f-shadow)"/>`+
+      `<path d="${side}" fill="url(#side-${col})"/>`+
+      `<path d="M${f(cx)} ${f(ty)}V${f(cy+ry)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(cy)}V${f(ty)}Z" fill="#3a2a14" opacity=".05"/>`+
+      `<path d="M${f(cx-rx)} ${f(ty+h*.5)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx+rx)} ${f(ty+h*.5)}" fill="none" stroke="${ink}" stroke-width="1.1" opacity=".4"/>`+
+      `<path d="${side}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linejoin="round"/>`+
+      `<ellipse cx="${f(cx)}" cy="${f(ty)}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#top-${col})" stroke="${ink}" stroke-width="1.9"/>`+
+      `<ellipse cx="${f(cx-rx*.18)}" cy="${f(ty-ry*.12)}" rx="${f(rx*.5)}" ry="${f(ry*.45)}" fill="#fff" opacity=".4"/>`+
+      `</g>`;
+    const lab=labelLines(cx, cy+ry+15, s.label?[s.label]:[], null);
+    let over = lab.s + tagRow(cx, ty-ry-14, s.tags);
+    const poly=[]; for (let i=0;i<=8;i++){ const a=Math.PI*i/8; poly.push([cx+rx*Math.cos(a), cy+ry*Math.sin(a)]); }
+    for (let i=0;i<=8;i++){ const a=Math.PI*i/8; poly.push([cx-rx*Math.cos(a), ty-ry*Math.sin(a)]); }
+    if (typeof s.cpu === "number" && s.cpu >= 0){
+      const v=Math.max(0,Math.min(1,s.cpu)), cc=v<.6?THEME.good:v<.85?THEME.warn:THEME.bad;
+      over += `<g transform="translate(${f(cx+rx+6)},${f(ty)})"><rect width="38" height="12" rx="6" fill="${THEME.card}" stroke="${ink}" stroke-width="1.2"/><rect x="2" y="2" width="${f(34*v)}" height="8" rx="4" fill="${cc}"/></g>`;
+    }
+    const b=bbox(poly,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom],[cx, ty-ry-(s.tags&&s.tags.length?26:0)]]);
+    return {body, over, poly, bounds:b, depth:s.x-s.y};
+  }
+
+  function rCrowd(s){
+    const ink=THEME.ink, g=boxGeom(s.x0,s.x1,s.y0,s.y1,10);
+    const sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah], top=[g.Ah,g.Bh,g.Ch,g.Dh];
+    let body=`<g><path d="${roundPath(sil.map(p=>[p[0]+4,p[1]+5]),9,1)}" fill="${ink}" opacity=".12" filter="url(#f-shadow)"/>`+
+      `<path d="${roundPath(sil,9,1)}" fill="#e9dfd1"/><path d="${roundPath(top,9,1)}" fill="#fffaf2"/>`+
+      `<path d="${roundPath(sil,9,1)}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    const n=Math.max(1,s.count|0), W=s.x1-s.x0, H=s.y1-s.y0, cols=Math.max(1,Math.ceil(Math.sqrt(n*W/H))), rows=Math.ceil(n/cols);
+    const ppl=[];
+    for (let i=0;i<n;i++){ const ci=i%cols, ri=Math.floor(i/cols); ppl.push([s.x0+0.6+(W-1.2)*(cols===1?.5:ci/(cols-1)), s.y0+0.6+(H-1.2)*(rows===1?.5:ri/(rows-1))]); }
+    ppl.sort((a,b)=>(a[0]-a[1])-(b[0]-b[1]));
+    ppl.forEach((p,i)=>{ const q=iso(p[0],p[1],10), x=q[0], y=q[1], col=i%2?THEME.nodes.blue.side[1]:THEME.nodes.orange.side[1];
+      body+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="5.5" ry="2.6" fill="${ink}" opacity=".18"/>`+
+        `<path d="M${f(x-5)} ${f(y-1)}Q${f(x-5)} ${f(y-12)} ${f(x)} ${f(y-12)}Q${f(x+5)} ${f(y-12)} ${f(x+5)} ${f(y-1)}Z" fill="${col}" stroke="${ink}" stroke-width="1.2"/>`+
+        `<circle cx="${f(x)}" cy="${f(y-16)}" r="3.7" fill="#f3d9c0" stroke="${ink}" stroke-width="1.2"/>`; });
+    body+=`</g>`;
+    const cx=iso((s.x0+s.x1)/2,(s.y0+s.y1)/2)[0];
+    const lab=labelLines(cx, g.B[1]+16, s.label?[s.label]:[], null);
+    return {body, over:lab.s, poly:sil, bounds:bbox(sil,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom],[cx,g.Dh[1]-22]]), depth:(s.x0+s.x1)/2-(s.y0+s.y1)/2};
+  }
+
+  function rZone(s){
+    const pts=[iso(s.x0,s.y0),iso(s.x1,s.y0),iso(s.x1,s.y1),iso(s.x0,s.y1)];
+    let body=`<path d="${roundPath(pts,9,1)}" fill="${THEME.accent}" fill-opacity=".16" stroke="${THEME.lineStrong}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    let extra=[];
+    if (s.label){
+      const e=iso(s.x1, s.y1-0.8), px=e[0]+0.447*12, py=e[1]+0.894*12;
+      body+=`<text class="zone-label" transform="translate(${f(px)},${f(py)}) rotate(-26.565)" text-anchor="end" dy=".35em">${esc(s.label)}</text>`;
+      const w=textW(s.label,11); extra=[[px,py+8],[px-w*0.894,py+w*0.447+8]];
+    }
+    return {body, over:"", poly:pts, bounds:bbox(pts,extra), depth:-999};
+  }
+
+  function rQueue(s){
+    const d=s.dir||[0,1], col=s.color||THEME.packets.req; let body="", pts=[];
+    for (let i=0;i<s.n;i++){ const q=iso(s.x+d[0]*i*.9, s.y+d[1]*i*.9, 6); pts.push(q);
+      body+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="5.5" fill="${col}" stroke="${THEME.ink}" stroke-width="1.3"/>`; }
+    const b=bbox(pts.length?pts:[iso(s.x,s.y)]); b[0]-=7;b[1]-=7;b[2]+=7;b[3]+=7;
+    return {body:`<g>${body}</g>`, over:"", poly:[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]], bounds:b, depth:s.x-s.y};
+  }
+
+  function rGhost(s){
+    const hf=(s.s||4)/2, g=boxGeom(s.x-hf,s.x+hf,s.y-hf,s.y+hf,s.h||30), sil=[g.A,g.B,g.C,g.Ch,g.Dh,g.Ah];
+    const body=`<g fill="none" stroke="${THEME.muted}" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"><path d="${roundPath(sil,9,1)}" fill="#fff" fill-opacity=".25"/><path d="M${P(g.Ah)}L${P(g.Bh)}L${P(g.Ch)}M${P(g.Bh)}L${P(g.B)}"/></g>`;
+    const cx=iso(s.x,s.y)[0], lab=labelLines(cx, g.B[1]+16, s.label?[s.label]:[], null);
+    return {body, over:lab.s, poly:sil, bounds:bbox(sil,[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom]]), depth:s.x-s.y};
+  }
+
+  function rDevice(s){
+    const base=rBlock({type:"block",x:s.x,y:s.y,s:2,h:10,color:"blue",tags:s.tags});
+    const scr=[iso(s.x,s.y-0.9,14),iso(s.x,s.y+0.9,14),iso(s.x,s.y+0.9,32),iso(s.x,s.y-0.9,32)];
+    const body=base.body+`<path d="${roundPath(scr,3,1)}" fill="#dfebf9" stroke="${THEME.ink}" stroke-width="1.6"/>`;
+    const B=iso(s.x+1,s.y-1), cx=iso(s.x,s.y)[0], lab=labelLines(cx,B[1]+16,s.label?[s.label]:[],null);
+    const over=lab.s+tagRow(cx, scr[3][1]-14, s.tags);
+    const poly=base.poly;
+    return {body, over, poly, bounds:bbox(poly.concat(scr),[[cx-lab.w/2,lab.bottom],[cx+lab.w/2,lab.bottom]]), depth:s.x-s.y};
+  }
+
+  const RENDER={block:rBlock, db:rDb, crowd:rCrowd, zone:rZone, queue:rQueue, ghost:rGhost, device:rDevice};
+
+  /* ---------- state ---------- */
+  let svg, stageEl, Lyr={}, gmr, ents={}, links={}, panelSpec=null;
+  let current={entities:{},links:{},flows:[],panel:null}, busy=false, seq=0;
+  let fit={x:-400,y:-300,w:800,h:600}, vb={...fit}, user={z:1,px:0,py:0};
+  let flowsRt=[], packets=[], effects=[], paused=false, last=performance.now();
+
+  function el(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for (const k in (attrs||{})) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+  function init(svgEl){
+    svg=svgEl; stageEl=svg.parentNode;
+    let d="<defs>";
+    for (const [c,v] of Object.entries(THEME.nodes)){
+      d+=`<linearGradient id="top-${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${v.top[0]}"/><stop offset="1" stop-color="${v.top[1]}"/></linearGradient>`;
+      d+=`<linearGradient id="side-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v.side[0]}"/><stop offset="1" stop-color="${v.side[1]}"/></linearGradient>`;
+    }
+    d+=`<filter id="f-shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>`;
+    d+=`<filter id="f-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>`;
+    d+=`<filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>`;
+    [["ink",THEME.ink],["bad",THEME.bad],["gray","#a59c90"],["good",THEME.good]].forEach(([n,c])=>{
+      d+=`<marker id="arr-${n}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1.2L9 5L1 8.8L3 5Z" fill="${c}"/></marker>`; });
+    d+=`<pattern id="iso-grid" width="28" height="14" patternUnits="userSpaceOnUse"><path d="M0 0L28 14M0 14L28 0" stroke="${THEME.line}" stroke-width="1" fill="none" opacity=".6"/></pattern>`;
+    d+=`<radialGradient id="gfade" cx=".5" cy=".5" r=".62"><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>`;
+    d+=`<mask id="gmask" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><rect id="gmr" x="-400" y="-300" width="800" height="600" fill="url(#gfade)"/></mask>`;
+    d+=`<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${THEME.ink}" stroke-width="1.6" opacity=".28"/></pattern>`;
+    d+=`<radialGradient id="spotg"><stop offset="0" stop-color="${THEME.good}" stop-opacity=".5"/><stop offset="1" stop-color="${THEME.good}" stop-opacity="0"/></radialGradient>`;
+    d+="</defs>";
+    svg.innerHTML = d + `<rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#iso-grid)" mask="url(#gmask)"/>`;
+    gmr = svg.querySelector("#gmr");
+    ["floor","links","packets","ents","over","hud"].forEach(n => Lyr[n]=el("g",{class:"layer-"+n},svg));
+    // interactions
+    svg.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); user.z=Math.max(1,Math.min(4,user.z*Math.exp(-e.deltaY*.0015))); if (user.z<=1.001){user.z=1;user.px=0;user.py=0;} applyCam(); }, {passive:false});
+    svg.addEventListener("dblclick", () => { if (user.z>1.01) user={z:1,px:0,py:0}; else user.z=2; applyCam(); });
+    let drag=null;
+    svg.addEventListener("pointerdown", e => { if (user.z<=1.01) return; drag={x:e.clientX,y:e.clientY}; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener("pointermove", e => { if (!drag) return; const [W]=stageSize(), k=vb.w/W; user.px-=(e.clientX-drag.x)*k; user.py-=(e.clientY-drag.y)*k; drag={x:e.clientX,y:e.clientY}; applyCam(); });
+    const endDrag=()=>{drag=null;}; svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
+    addEventListener("keydown", e => { if (e.key==="0" && document.documentElement.dataset.mode==="steps" && !(e.target.closest && e.target.closest("input,textarea"))){ user={z:1,px:0,py:0}; applyCam(); } });
+    if (window.ResizeObserver) new ResizeObserver(()=>{ if (!busy) fit=fitView(computeBounds(current.entities),current.panel); applyCam(); drawPanel(1); }).observe(stageEl);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- camera ---------- */
+  function stageSize(){ const r=svg.getBoundingClientRect(); return [Math.max(200,r.width), Math.max(160,r.height)]; }
+  function computeBounds(specs){
+    let b=[Infinity,Infinity,-Infinity,-Infinity];
+    for (const id in specs){ const s=specs[id]; if (!RENDER[s.type]) continue; const bb=RENDER[s.type](s).bounds; b=[Math.min(b[0],bb[0]),Math.min(b[1],bb[1]),Math.max(b[2],bb[2]),Math.max(b[3],bb[3])]; }
+    return isFinite(b[0]) ? b : [-200,-150,200,150];
+  }
+  function panelW(p){ if (!p) return 0; return Math.max(textW(p.title,12.5)+40, ...(p.lines||[]).map(l=>textW(l,11.5)+28)); }
+  function fitView(b,panel){
+    const [W,H]=stageSize(), padT=74, padB=56, padX=48, padR=panel?Math.min(W*.45,panelW(panel)+36):padX;
+    let z=Math.min(W/(b[2]-b[0]+padX+padR), H/(b[3]-b[1]+padT+padB));
+    z=Math.max(.3,Math.min(1.6,Math.round(z*20)/20));
+    const w=W/z, h=H/z, cx=(b[0]+b[2])/2+(padR-padX)/(2*z), cy=(b[1]+b[3])/2-(padT-padB)/(2*z);
+    return {x:cx-w/2, y:cy-h/2, w, h};
+  }
+  function applyCam(){
+    const [W,H]=stageSize(), w=fit.w/user.z, h=fit.h/user.z;
+    vb={x:fit.x+(fit.w-w)/2+user.px, y:fit.y+(fit.h-h)/2+user.py, w, h};
+    svg.setAttribute("viewBox", `${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}`);
+    gmr.setAttribute("x",f(vb.x)); gmr.setAttribute("y",f(vb.y)); gmr.setAttribute("width",f(vb.w)); gmr.setAttribute("height",f(vb.h));
+    const s=Math.max(vb.w/W, vb.h/H);
+    Lyr.hud.setAttribute("transform", `translate(${f(vb.x-(W*s-vb.w)/2)},${f(vb.y-(H*s-vb.h)/2)}) scale(${s.toFixed(4)})`);
+    stageEl.classList.toggle("zoomed", user.z>1.01);
+  }
+  const lerpFit=(a,b,t)=>({x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t, w:a.w+(b.w-a.w)*t, h:a.h+(b.h-a.h)*t});
+
+  /* ---------- panel (HUD) ---------- */
+  function drawPanel(op){
+    if (!Lyr.hud) return;
+    const s=panelSpec; if (!s){ Lyr.hud.innerHTML=""; return; }
+    const [W,H]=stageSize(), lines=s.lines||[];
+    const w=Math.min(W-24, panelW(s));
+    const h=40+lines.length*18;
+    const x=W-w-14, y=H-h-14;
+    let t=`<g opacity="${f(op*100)/100}" transform="translate(${f(x)},${f(y)})">`+
+      `<rect x="1.5" y="2.5" width="${f(w)}" height="${f(h)}" rx="12" fill="${THEME.ink}"/>`+
+      `<rect width="${f(w)}" height="${f(h)}" rx="12" fill="${THEME.card}" stroke="${THEME.ink}" stroke-width="1.5"/>`+
+      `<rect x="14" y="13" width="9" height="9" rx="2" fill="${THEME.accent2}" stroke="${THEME.ink}" stroke-width="1.2"/>`+
+      `<text x="30" y="22" style="font:800 12.5px var(--mono)" fill="${THEME.ink}">${esc(s.title)}</text>`;
+    lines.forEach((l,i)=>{ t+=`<text x="14" y="${46+i*18}" style="font:500 11.5px var(--mono)" fill="${THEME.ink2}">${esc(l)}</text>`; });
+    Lyr.hud.innerHTML=t+"</g>";
+  }
+
+  /* ---------- entities ---------- */
+  function draw(id, spec){
+    let e=ents[id];
+    if (!e){ e=ents[id]={g:el("g",{},spec.type==="zone"?Lyr.floor:Lyr.ents), o:el("g",{},Lyr.over), fx:{}}; }
+    e.spec=spec; e.r=RENDER[spec.type](spec);
+    e.g.innerHTML=e.r.body; e.o.innerHTML=e.r.over||"";
+  }
+  function setFx(e, o){
+    o=o||{}; const dz=o.dz||0, sink=o.sink||0, op=o.op==null?1:o.op, lab=o.lab==null?1:o.lab;
+    const t=`translate(0,${f(sink-dz)})`;
+    e.g.setAttribute("transform",t); e.o.setAttribute("transform",t);
+    e.g.style.opacity=op; e.o.style.opacity=op*lab;
+  }
+  function removeEnt(id){ const e=ents[id]; if (!e) return; e.g.remove(); e.o.remove(); delete ents[id]; }
+  function sortDepth(){ Object.values(ents).filter(e=>e.g.parentNode===Lyr.ents).sort((a,b)=>a.r.depth-b.r.depth).forEach(e=>Lyr.ents.appendChild(e.g)); }
+  function lerpSpec(a,b,t){
+    const o={};
+    for (const k in b){ const va=a[k], vb2=b[k];
+      if (typeof vb2==="number" && typeof va==="number") o[k]=va+(vb2-va)*t;
+      else if (Array.isArray(vb2) && Array.isArray(va) && va.length===vb2.length && vb2.every(v=>typeof v==="number") && va.every(v=>typeof v==="number")) o[k]=vb2.map((v,i)=>va[i]+(v-va[i])*t);
+      else o[k]=(t<.5 && k in a) ? va : vb2; }
+    for (const k in a) if (!(k in b) && t<.5) o[k]=a[k];
+    return o;
+  }
+  function nonNumDiff(a,b){
+    for (const k of new Set([...Object.keys(a),...Object.keys(b)])){
+      if (typeof a[k]==="number" && typeof b[k]==="number") continue;
+      if (JSON.stringify(a[k])!==JSON.stringify(b[k])) return true; }
+    return false;
+  }
+
+  /* ---------- links ---------- */
+  function center(id){ const e=ents[id]; if (!e) return null; const s=e.spec; if (s.type==="zone"||s.type==="crowd") return [(s.x0+s.x1)/2,(s.y0+s.y1)/2,0]; return [s.x,s.y,s.z!=null?s.z+(s.h??34)/2:0]; }
+  function segInt(p,p2,a,b){
+    const r=[p2[0]-p[0],p2[1]-p[1]], s=[b[0]-a[0],b[1]-a[1]], den=r[0]*s[1]-r[1]*s[0];
+    if (Math.abs(den)<1e-9) return null;
+    const q=[a[0]-p[0],a[1]-p[1]], t=(q[0]*s[1]-q[1]*s[0])/den, u=(q[0]*r[1]-q[1]*r[0])/den;
+    return (t>=0&&t<=1&&u>=0&&u<=1) ? t : null;
+  }
+  function clipOut(inside,toward,poly){
+    let bt=2; for (let i=0;i<poly.length;i++){ const t=segInt(inside,toward,poly[i],poly[(i+1)%poly.length]); if (t!=null && t<bt) bt=t; }
+    return bt<=1 ? [inside[0]+(toward[0]-inside[0])*bt, inside[1]+(toward[1]-inside[1])*bt] : null;
+  }
+  function inPoly(pt,poly){ let c=false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i],b=poly[j]; if ((a[1]>pt[1])!==(b[1]>pt[1]) && pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
+  function linkPts(spec){
+    const raw=(spec.pts&&spec.pts.length)?spec.pts:[spec.from,spec.to];
+    const gp=raw.map(p=>{ if (Array.isArray(p)){ const a=center(p[0]), b=center(p[1]); return a&&b?[a[0],b[1],b[2]]:null; } return center(p); });
+    if (gp.some(p=>!p)) return null;
+    const sp=gp.map(p=>iso(p[0],p[1],p[2]||0));
+    const pf=ents[spec.from]&&ents[spec.from].r.poly, pt=ents[spec.to]&&ents[spec.to].r.poly;
+    if (pf && sp.length>=2){ const q=clipOut(sp[0],sp[1],pf); if (q) sp[0]=q; }
+    if (pt && sp.length>=2){ const n=sp.length, q=clipOut(sp[n-1],sp[n-2],pt); if (q) sp[n-1]=q; }
+    return sp;
+  }
+  function buildLink(id,spec){
+    const g=el("g",{},Lyr.links), st=spec.style||"solid";
+    const path=el("path",{class:"link link-"+st},g), lab=el("g",{},g);
+    const l={id,spec,g,path,lab,len:0}; links[id]=l; updateLinkGeom(l); return l;
+  }
+  function updateLinkGeom(l){
+    const sp=linkPts(l.spec); if (!sp){ l.path.setAttribute("d",""); l.len=0; return; }
+    l.path.setAttribute("d", roundPath(sp,9,false)); l.len=l.path.getTotalLength(); placeLabel(l);
+  }
+  function placeLabel(l){
+    if (!l.spec.label || !l.len){ l.lab.innerHTML=""; return; }
+    const m=l.path.getPointAtLength(l.len/2), a=l.path.getPointAtLength(Math.max(0,l.len/2-2)), b=l.path.getPointAtLength(Math.min(l.len,l.len/2+2));
+    let tx=b.x-a.x, ty=b.y-a.y; const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+    const cands=[[m.x-ty*14,m.y+tx*14],[m.x+ty*14,m.y-tx*14]].sort((p,q)=>p[1]-q[1]);
+    const polys=Object.values(ents).filter(e=>e.spec.type!=="zone").map(e=>e.r.poly);
+    const pick=cands.find(c=>!polys.some(p=>inPoly(c,p)))||cands[0];
+    const tone=l.spec.style==="cut"?"red":l.spec.style==="beat"?"green":"paper";
+    l.lab.innerHTML=pill(pick[0],pick[1],l.spec.label,tone);
+  }
+  function setMarkers(l){
+    const h=l.spec.heads||"end", st=l.spec.style||"solid";
+    const m=`url(#arr-${st==="cut"?"bad":st==="off"?"gray":st==="beat"?"good":"ink"})`;
+    if (h!=="none") l.path.setAttribute("marker-end",m);
+    if (h==="both") l.path.setAttribute("marker-start",m);
+  }
+  function finishLink(l){ l.path.style.strokeDasharray=""; l.path.style.strokeDashoffset=""; setMarkers(l); l.lab.style.opacity=1; l.g.style.opacity=1; }
+  function removeLink(id){ const l=links[id]; if (!l) return; l.g.remove(); delete links[id]; }
+
+  /* ---------- packets ---------- */
+  function shapeFor(kind){
+    const c=THEME.packets[kind]||THEME.packets.req, ink=THEME.ink;
+    if (kind==="heavy") return `<rect x="-6" y="-6" width="12" height="12" rx="2.5" fill="${c}" stroke="${ink}" stroke-width="1.3"/>`;
+    if (kind==="write"||kind==="msg"||kind==="poison") return `<rect x="-3.6" y="-3.6" width="7.2" height="7.2" rx="1.5" fill="${c}" stroke="${ink}" stroke-width="1.2"/>`;
+    if (kind==="ping") return `<circle r="4.3" fill="#fff" stroke="${THEME.good}" stroke-width="2"/>`;
+    return `<circle r="4.3" fill="${c}" stroke="${ink}" stroke-width="1.3"/>`;
+  }
+  function startFlows(sc){ flowsRt=(sc.flows||[]).map(fl=>({fl,acc:.7,rr:0,pi:0})); }
+  function stopFlows(){ flowsRt=[]; packets.forEach(p=>p.el.remove()); packets=[]; effects.forEach(e=>e.g.remove()); effects=[]; }
+  function spawn(rt){
+    const fl=rt.fl, segs=[];
+    for (const r of fl.route){
+      if (Array.isArray(r)){
+        let i=0;
+        if (fl.pick==="weights" && fl.weights && fl.weights.length===r.length){ const tot=fl.weights.reduce((a,b)=>a+b,0); let x=Math.random()*tot; while (i<r.length-1 && (x-=fl.weights[i])>0) i++; }
+        else i=rt.rr++ % r.length;
+        segs.push(r[i]);
+      } else segs.push(r);
+    }
+    if (segs.some(id=>!links[id]||!links[id].len)) return;
+    const kind=fl.pattern&&fl.pattern.length ? fl.pattern[rt.pi++ % fl.pattern.length] : (fl.kind||"req");
+    const g=el("g",{class:"pkt"},Lyr.packets); g.innerHTML=shapeFor(kind); g.style.opacity=0;
+    packets.push({fl,segs,i:0,d:0,back:false,hide:0,wait:0,kind,el:g});
+  }
+  function fx(pt,ok){
+    const g=el("g",{transform:`translate(${f(pt.x)},${f(pt.y)})`},Lyr.packets);
+    g.innerHTML = ok ? `<circle r="4" fill="none" stroke="${THEME.good}" stroke-width="2"/>` : `<path d="M-5 -5L5 5M5 -5L-5 5" stroke="${THEME.bad}" stroke-width="2.6" stroke-linecap="round"/>`;
+    effects.push({g,t:0,dur:ok?.45:.65,ok});
+  }
+  function kill(j){ packets[j].el.remove(); packets.splice(j,1); }
+  function stepPackets(dt){
+    for (const rt of flowsRt){ rt.acc+=dt*rt.fl.rate; while (rt.acc>=1){ rt.acc-=1; spawn(rt); } }
+    for (let j=packets.length-1;j>=0;j--){
+      const p=packets[j], l=links[p.segs[p.i]];
+      if (!l || !l.len){ kill(j); continue; }
+      if (p.wait>0){ p.wait-=dt; continue; }
+      const k={heavy:.7,ping:.85,slow:.32}[p.kind]||1;
+      if (p.hide>0){ p.hide-=dt; p.el.style.opacity=0; } else p.el.style.opacity=1;
+      p.d+=155*(p.fl.speed||1)*k*dt;
+      if (p.d>=l.len){
+        if (!p.back){
+          const endPt=l.path.getPointAtLength(l.len);
+          if (l.spec.fail && Math.random()<l.spec.fail){ fx(endPt,false); kill(j); continue; }
+          if (p.i<p.segs.length-1){ p.i++; p.d=0; p.hide=.16; continue; }
+          fx(endPt,true);
+          if (p.fl.bounce){ p.back=true; p.d=0; p.wait=p.fl.hold||0; p.kind="res"; p.el.innerHTML=shapeFor("res"); continue; }
+          kill(j); continue;
+        } else {
+          if (p.i>0){ p.i--; p.d=0; p.hide=.16; continue; }
+          fx(l.path.getPointAtLength(0),true); kill(j); continue;
+        }
+      }
+      const dd=p.back ? l.len-p.d : p.d, pt=l.path.getPointAtLength(Math.max(0,Math.min(l.len,dd)));
+      p.el.setAttribute("transform",`translate(${f(pt.x)},${f(pt.y)})`);
+    }
+  }
+  function stepFx(dt){
+    for (let i=effects.length-1;i>=0;i--){
+      const e=effects[i]; e.t+=dt; const k=Math.min(1,e.t/e.dur);
+      if (e.ok){ const c=e.g.firstChild; c.setAttribute("r",f(4+12*k)); c.setAttribute("opacity",f((1-k)*100)/100); }
+      else { e.g.setAttribute("opacity", k<.6?1:f((1-(k-.6)/.4)*100)/100); e.g.firstChild.setAttribute("transform",`scale(${f((.6+.6*Math.min(1,k*3))*100)/100})`); }
+      if (k>=1){ e.g.remove(); effects.splice(i,1); }
+    }
+  }
+  function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if (!paused) stepPackets(dt); stepFx(dt); requestAnimationFrame(loop); }
+
+  /* ---------- transitions ---------- */
+  function tween(dur, fn, my){
+    return new Promise(res=>{ const t0=performance.now();
+      function fr(now){ if (my!==seq){ res(false); return; } const t=Math.min(1,(now-t0)/dur); fn(t); if (t<1) requestAnimationFrame(fr); else res(true); }
+      requestAnimationFrame(fr); });
+  }
+  function norm(sc){
+    const o={entities:{},links:{},flows:[],panel:null}; if (!sc) return o;
+    for (const [id,e] of Object.entries(sc.entities||{})){ if (e.type==="panel"){ if (!o.panel) o.panel=e; } else if (RENDER[e.type]) o.entities[id]=e; }
+    o.links=sc.links||{}; o.flows=sc.flows||[]; return o;
+  }
+  function applyInstantN(sc){
+    for (const id of Object.keys(ents)) if (!sc.entities[id] || sc.entities[id].type!==ents[id].spec.type) removeEnt(id);
+    for (const [id,s] of Object.entries(sc.entities)){ draw(id,s); setFx(ents[id],{}); }
+    sortDepth();
+    for (const id of Object.keys(links)) removeLink(id);
+    for (const [id,s] of Object.entries(sc.links)) finishLink(buildLink(id,s));
+    panelSpec=sc.panel; drawPanel(1);
+    fit=fitView(computeBounds(sc.entities),sc.panel); applyCam();
+    current=sc;
+  }
+  function spotlight(ids){
+    ids.forEach(id=>{ const e=ents[id]; if (!e || e.spec.type==="zone" || e.spec.z>0) return; const c=center(id); if (!c) return; const q=iso(c[0],c[1]);
+      const s=el("ellipse",{cx:f(q[0]),cy:f(q[1]),rx:60,ry:30,fill:"url(#spotg)",class:"spot"},Lyr.floor); setTimeout(()=>s.remove(),1600); });
+  }
+  async function goTo(raw, opts){
+    opts=opts||{};
+    const sc=norm(raw), my=++seq;
+    if (busy) applyInstantN(current);
+    const prevEmpty=!Object.keys(ents).length;
+    current=sc; stopFlows();
+    if (opts.instant || RM.matches){ applyInstantN(sc); busy=false; startFlows(sc); return; }
+    busy=true;
+    const N=sc.entities;
+    const ex=Object.keys(ents).filter(id=>!N[id] || N[id].type!==ents[id].spec.type);
+    const en=Object.keys(N).filter(id=>!ents[id] || ents[id].spec.type!==N[id].type);
+    const ch=Object.keys(N).filter(id=>ents[id] && ents[id].spec.type===N[id].type && JSON.stringify(ents[id].spec)!==JSON.stringify(N[id]));
+    const lx=Object.keys(links).filter(id=>!sc.links[id] || JSON.stringify(links[id].spec)!==JSON.stringify(sc.links[id]));
+    const ln=Object.keys(sc.links).filter(id=>!links[id] || lx.includes(id));
+    const panelChanged=JSON.stringify(panelSpec)!==JSON.stringify(sc.panel);
+    const toFit=fitView(computeBounds(N),sc.panel);
+    if (prevEmpty){ fit=toFit; applyCam(); }
+    // 1) exit
+    if (ex.length || lx.length){
+      const exE=ex.map(id=>ents[id]), exL=lx.map(id=>links[id]);
+      if (!await tween(420, t=>{ const e=EASE.inOut(t); exE.forEach(x=>setFx(x,{op:1-e,sink:18*e})); exL.forEach(l=>l.g.style.opacity=1-e); }, my)) return;
+      ex.forEach(removeEnt); lx.forEach(removeLink);
+    }
+    // 2) change + camera
+    const startFit={...fit};
+    const camMove=Math.abs(startFit.x-toFit.x)+Math.abs(startFit.y-toFit.y)+Math.abs(startFit.w-toFit.w)>0.5;
+    if (ch.length || panelChanged || camMove){
+      const from={}, nd={}; ch.forEach(id=>{ from[id]=ents[id].spec; nd[id]=nonNumDiff(from[id],N[id]); });
+      let swapped=false;
+      if (!await tween(820, t=>{ const e=EASE.inOut(t);
+        ch.forEach(id=>{ draw(id, lerpSpec(from[id],N[id],e)); setFx(ents[id],{lab:nd[id]?Math.abs(1-2*t)*.85+.15:1}); });
+        Object.values(links).forEach(updateLinkGeom);
+        if (panelChanged){ if (t>=.5 && !swapped){ panelSpec=sc.panel; swapped=true; } drawPanel(Math.abs(1-2*t)); }
+        fit=lerpFit(startFit,toFit,e); applyCam(); }, my)) return;
+      ch.forEach(id=>{ draw(id,N[id]); setFx(ents[id],{}); });
+      Object.values(links).forEach(updateLinkGeom);
+      panelSpec=sc.panel; drawPanel(1); fit=toFit; applyCam(); sortDepth();
+    }
+    // 3) enter
+    if (en.length){
+      en.forEach(id=>{ draw(id,N[id]); setFx(ents[id],{op:0,dz:120}); }); sortDepth();
+      const total=680+130*(en.length-1);
+      if (!await tween(total, t=>{ const el2=t*total; en.forEach((id,i)=>{ const lt=Math.max(0,Math.min(1,(el2-130*i)/680)); setFx(ents[id],{op:Math.min(1,lt*2.2),dz:120*(1-EASE.back(lt))}); }); }, my)) return;
+      en.forEach(id=>setFx(ents[id],{}));
+      Object.values(links).forEach(updateLinkGeom);
+    }
+    // 4) new links
+    if (ln.length){
+      const ls=ln.map(id=>buildLink(id,sc.links[id]));
+      ls.forEach(l=>{ l.path.style.strokeDasharray=`${l.len} ${l.len}`; l.path.style.strokeDashoffset=l.len; l.lab.style.opacity=0; });
+      if (!await tween(560, t=>{ const e=EASE.out(t); ls.forEach(l=>{ l.path.style.strokeDashoffset=l.len*(1-e); if (t>=.97) setMarkers(l); l.lab.style.opacity=Math.max(0,(t-.6)/.4); }); }, my)) return;
+      ls.forEach(finishLink);
+    }
+    busy=false; startFlows(sc); spotlight(en.concat(ch));
+  }
+  function replay(prevRaw, curRaw){ seq++; busy=false; stopFlows(); applyInstantN(norm(prevRaw)); goTo(curRaw); }
+  return { init, goTo, replay, setPaused:b=>{paused=!!b;}, isPaused:()=>paused };
+})();
+
+/* ================= APP (lesson-agnostic) ================= */
+const App = (function(){
+  const Ls=LESSON, N=Ls.steps.length, $=s=>document.querySelector(s);
+  const RM=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)").matches:false;
+  const state={step:0, done:false, paused:RM, activeControls:new Set()};
+  const QKEY="tutor:quiz:"+Ls.id, LET="ABCDEFG";
+  const loadJSON=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
+  let answers=loadJSON(QKEY,{});
+  const saveAnswers=()=>store(QKEY,JSON.stringify(answers));
+  const correctIdx=q=>q.options.findIndex(o=>o.correct);
+  const CHAP={setup:"배경",problem:"문제",solution:"해결",technique:"기법",tradeoff:"트레이드오프",insight:"통찰",recap:"정리"};
+  const CALL={tip:"팁",warn:"주의",insight:"핵심",next:"다음"};
+  const LEVEL={beginner:"입문",intermediate:"중급",advanced:"고급"};
+  const EMPTY={entities:{},links:{},flows:[]};
+  let prevStep=null, shownM={}, openCh=new Set();
+
+  function store(k,v){ try{ if (v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+  const HREF=n=>`#${Ls.id}-${n+1}`;
+  function parse(h){ if (!h) return null; let m=h.match(/^#\/([^/]+)\/(\d+)$/); if (m && m[1]===Ls.id) return +m[2]-1; m=h.match(/^#(.+)-(\d+)$/); if (m && m[1]===Ls.id) return +m[2]-1; return null; }
+  function readHash(){ const n=parse(location.hash); return (n!=null && n>=0 && n<N) ? n : null; }
+  function loadLast(){ const n=parse(store("tutor:last")); return n==null?0:Math.max(0,Math.min(N-1,n)); }
+  function go(n){ n=Math.max(0,Math.min(N-1,n)); location.hash=HREF(n); }
+  function sceneFor(){
+    const st=Ls.steps[state.step]; let sc=st.scene; const me=Object.assign({},st.metrics);
+    if (st.quiz && st.quiz.reveal && answers["s"+state.step]!=null){ sc=st.quiz.reveal.scene; if (st.quiz.reveal.metrics) Object.assign(me,st.quiz.reveal.metrics); }
+    (st.controls||[]).forEach(c=>{ if (state.activeControls.has(c.id)){ sc=c.patch.scene; if (c.patch.metrics) Object.assign(me,c.patch.metrics); } });
+    return {sc,me};
+  }
+  let engineOn=false;
+  function route(){
+    const n=readHash();
+    if (n==null){
+      document.documentElement.dataset.mode="text"; Engine.setPaused(true);
+      $("#modeSteps").href=HREF(loadLast());
+      const id=location.hash.slice(1), t=id&&document.getElementById(id); if (t) t.scrollIntoView();
+      return;
+    }
+    document.documentElement.dataset.mode="steps";
+    if (!engineOn){ Engine.init($("#svg")); engineOn=true; }
+    Engine.setPaused(state.paused);
+    onHash();
+  }
+  function onHash(){
+    const n=readHash();
+    const dir=prevStep==null?0:Math.sign(n-prevStep);
+    if (n!==prevStep) state.activeControls.clear();
+    state.step=n;
+    const {sc,me}=sceneFor();
+    Engine.goTo(sc); updateStage(sc);
+    renderTimeline(); renderGuide(dir); renderControls(); renderMetrics(me); renderGoals(); renderTree(); save();
+    prevStep=n;
+    $("#modeText").href=`#${Ls.id}-text-${n+1}`; $("#modeSteps").href=HREF(n);
+    document.documentElement.classList.remove("drawer-open");
+  }
+  function save(){
+    store("tutor:last", location.hash);
+    let done=[]; try{ done=JSON.parse(store("tutor:done")||"[]"); }catch(e){ done=[]; }
+    if (state.step===N-1 && !done.includes(Ls.id)){ done.push(Ls.id); store("tutor:done", JSON.stringify(done)); }
+    state.done=done.includes(Ls.id);
+  }
+  function level(m,v){
+    if (typeof v!=="number" || (m.good==null && m.bad==null)) return "none";
+    if (m.higherIsBetter){ if (m.good!=null && v>=m.good) return "good"; if (m.bad!=null && v<=m.bad) return "bad"; return "warn"; }
+    if (m.good!=null && v<=m.good) return "good"; if (m.bad!=null && v>=m.bad) return "bad"; return "warn";
+  }
+  const fmt=v=>v==null?"–":typeof v==="number"?(Number.isInteger(v)?String(v):v.toFixed(1)):String(v);
+  function countUp(node,a,b){
+    cancelAnimationFrame(node._raf);
+    if (typeof a!=="number" || typeof b!=="number" || RM){ node.textContent=fmt(b); return; }
+    const t0=performance.now(), int=Number.isInteger(a)&&Number.isInteger(b);
+    const fr=now=>{ const t=Math.min(1,(now-t0)/900), e=1-Math.pow(1-t,3), v=a+(b-a)*e; node.textContent=int?String(Math.round(v)):v.toFixed(1); if (t<1) node._raf=requestAnimationFrame(fr); };
+    node._raf=requestAnimationFrame(fr);
+  }
+  function renderMetrics(me){
+    const box=$("#metrics");
+    if (!box.children.length) Ls.metrics.forEach(m=>{ const d=document.createElement("div"); d.className="metric"; d.dataset.key=m.key; d.innerHTML=`<div class="k">${m.label}</div><div class="v"><span class="num">–</span><small>${m.unit||""}</small></div>`; box.appendChild(d); });
+    Ls.metrics.forEach(m=>{
+      const elx=box.querySelector(`[data-key="${m.key}"]`), v=me[m.key]===undefined?null:me[m.key], old=shownM[m.key];
+      elx.dataset.level=level(m,v);
+      if (m.key in shownM && JSON.stringify(old)!==JSON.stringify(v)){ elx.classList.remove("flash"); void elx.offsetWidth; elx.classList.add("flash"); }
+      countUp(elx.querySelector(".num"), old, v);
+      elx.querySelector("small").style.display=v==null?"none":"";
+      shownM[m.key]=v;
+    });
+  }
+  function renderTimeline(){
+    const tl=$("#timeline");
+    if (!tl.children.length){
+      tl.style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
+      const rail=document.createElement("div"); rail.className="tl-rail"; rail.style.left=rail.style.right=(100/(2*N))+"%"; rail.innerHTML="<i></i>"; tl.appendChild(rail);
+      Ls.steps.forEach((s,i)=>{ const b=document.createElement("button"); b.className="tl-step"; b.title=s.title; b.innerHTML=`<span class="tl-dot">${i+1}</span><span class="tl-lab">${s.short}</span>`; b.onclick=e=>{ go(i); }; tl.appendChild(b); });
+    }
+    tl.querySelectorAll(".tl-step").forEach((b,i)=>{ b.classList.toggle("is-done",i<state.step); b.classList.toggle("is-current",i===state.step); });
+    tl.querySelector(".tl-rail i").style.width=(N>1?state.step/(N-1)*100:0)+"%";
+  }
+  function quizHTML(q,key,label){
+    const a=answers[key], done=a!=null&&q.options[a], ci=correctIdx(q);
+    let h=`<div class="quiz" data-key="${key}">`+(label?`<p class="quiz-label">${label}</p>`:"")+`<p class="quiz-q">${q.q}</p><div class="quiz-opts" role="group" aria-label="보기">`;
+    q.options.forEach((o,i)=>{ const cls=done?(i===ci?(i===a?" is-right":" is-answer"):(i===a?" is-wrong":"")):""; h+=`<button class="opt${cls}" data-i="${i}"${done?" disabled":""}><b>${LET[i]}</b> ${o.text}</button>`; });
+    h+=`</div><div class="quiz-fb" role="status" aria-live="polite">`;
+    if (done){ const ok=a===ci; h+=`<p class="verdict">${ok?"정답!":"아쉽다. 정답은 "+LET[ci]+"."}</p>`+(q.options[a].why?`<p>${LET[a]}: ${q.options[a].why}</p>`:"")+(!ok&&q.options[ci].why?`<p>${LET[ci]}: ${q.options[ci].why}</p>`:"")+(q.explain?`<p>${q.explain}</p>`:"")+`<button class="btn retry" data-retry="${key}">다시 풀기</button>`; }
+    return h+`</div></div>`;
+  }
+  function reviewList(i){
+    const st=Ls.steps[i], list=(st.review||[]).map((q,j)=>({q,key:`s${i}r${j}`}));
+    if (i===0 && Ls.prevId){ const bank=loadJSON("tutor:bank:"+Ls.prevId,[]), pa=loadJSON("tutor:quiz:"+Ls.prevId,{});
+      bank.filter(b=>pa[b.key]!=null && pa[b.key]!==correctIdx(b)).slice(0,2).forEach(b=>list.push({q:b,key:"p_"+b.key,wrong:true})); }
+    return list;
+  }
+  function quizBlock(st,i){
+    let h=st.quiz?quizHTML(st.quiz,"s"+i,"예측 문제 — 먼저 고르면 그림에서 정답이 열린다"):"";
+    const rv=reviewList(i);
+    if (rv.length) h+=`<div class="review"><h4>${i===0?"지난 레슨 복습":"더 풀어 보기"}</h4>${rv.map(r=>quizHTML(r.q,r.key,r.wrong?"지난번에 틀린 문제":"")).join("")}</div>`;
+    return h;
+  }
+  function bindQuiz(){
+    $("#guideCard").querySelectorAll(".quiz .opt").forEach(b=>b.onclick=()=>{ const key=b.closest(".quiz").dataset.key; answers[key]=+b.dataset.i; saveAnswers(); afterAnswer(key); });
+    $("#guideCard").querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{ const key=b.dataset.retry; delete answers[key]; saveAnswers(); afterAnswer(key); });
+  }
+  function afterAnswer(key){
+    const top=$("#guideScroll").scrollTop;
+    if (key==="s"+state.step){ const {sc,me}=sceneFor(); Engine.goTo(sc); renderMetrics(me); updateStage(sc); }
+    renderGuide(null); $("#guideScroll").scrollTop=top; renderGoals(); renderTree();
+    const f=$(`#guideCard [data-key="${key}"] .retry`)||$(`#guideCard [data-key="${key}"] .opt`); if (f) f.focus({preventScroll:true});
+  }
+  function updateStage(sc){
+    $("#legend").style.display=(sc.flows&&sc.flows.length)?"":"none";
+    const st=Ls.steps[state.step], pn=Object.values(sc.entities||{}).find(e=>e.type==="panel");
+    $("#svg").setAttribute("aria-label", st.title+(pn?" — "+pn.title+": "+(pn.lines||[]).join(", "):""));
+  }
+  function renderGuide(dir){
+    const st=Ls.steps[state.step], next=Ls.steps[state.step+1], recap=st.chapter==="recap";
+    const body=st.body.map(p=>/^\s*<(ul|ol)/.test(p)?p:`<p>${p}</p>`).join("");
+    const ch=(st.changes||[]).map(c=>{ const k=c[0], op=k==="+"?"add":k==="-"?"del":"mod"; return `<li><span class="op ${op}">${k==="-"?"−":k}</span><span>${c.slice(2)}</span></li>`; }).join("");
+    $("#guideCard").innerHTML=
+      `<div class="g-anim" style="--dx:${dir*36}px">`+
+      `<div class="g-meta"><span>스텝 ${state.step+1}/${N}</span><span class="badge" style="background:${THEME.chapters[st.chapter]};${recap?"color:"+THEME.paper:""}">${CHAP[st.chapter]||st.chapter}</span></div>`+
+      `<h2 class="g-title">${st.title}</h2><div class="g-body">${body}</div>`+
+      (st.callout?`<div class="callout" data-kind="${st.callout.kind}"><span class="ck">${CALL[st.callout.kind]||""}</span>${st.callout.text}</div>`:"")+
+      quizBlock(st,state.step)+
+      (ch?`<ul class="changes">${ch}</ul>`:"")+
+      `</div>`;
+    if (dir===null) $("#guideCard .g-anim").classList.remove("g-anim"); else $("#guideScroll").scrollTop=0;
+    bindQuiz();
+    $("#prevBtn").disabled=state.step===0 && !Ls.prev;
+    $("#prevBtn").textContent=state.step===0&&Ls.prev?"← 이전 레슨":"← 뒤로";
+    $("#nextBtn").textContent=next?"다음: "+next.short+" →":(Ls.next?"다음 레슨: "+Ls.next.title+" →":(state.done?"레슨 완료 ✓":"레슨 완료"));
+  }
+  function goalState(g){
+    const ss=g.steps||[g.step], qs=ss.filter(i=>Ls.steps[i]&&Ls.steps[i].quiz);
+    if (!qs.length) return state.step>=g.step?"ok":"";
+    let any=false, bad=false, all=true;
+    qs.forEach(i=>{ const a=answers["s"+i]; if (a==null){ all=false; return; } any=true; if (a!==correctIdx(Ls.steps[i].quiz)){ bad=true; all=false; } });
+    return bad?"no":all?"ok":"";
+  }
+  function renderGoals(){
+    $("#goals").innerHTML=`<h4>학습 목표 <small style="font-weight:400;text-transform:none;letter-spacing:0">(문제를 맞혀야 체크)</small></h4><ul>${Ls.goals.map(g=>{ const r=goalState(g); return `<li class="${r==="ok"?"is-done":r==="no"?"is-wrong":""}"><span class="cb" aria-label="${r==="ok"?"달성":r==="no"?"다시 풀기 필요":"아직"}">${r==="ok"?"✓":r==="no"?"✗":""}</span><span>${g.text}</span></li>`; }).join("")}</ul>`;
+  }
+  function renderControls(){
+    const box=$("#controls"), cs=Ls.steps[state.step].controls||[];
+    box.innerHTML="";
+    cs.forEach(c=>{ const b=document.createElement("button"); b.className="btn"+(state.activeControls.has(c.id)?" is-on":" primary"); b.textContent=(state.activeControls.has(c.id)?"● ":"○ ")+c.label;
+      b.onclick=e=>{ if (state.activeControls.has(c.id)) state.activeControls.delete(c.id); else state.activeControls.add(c.id); const {sc,me}=sceneFor(); Engine.goTo(sc); renderMetrics(me); updateStage(sc); renderControls(); };
+      box.appendChild(b); });
+  }
+  function renderTree(){
+    const tree=$("#tree");
+    tree.innerHTML=Ls.course.chapters.map(c=>{ const has=c.lessons.some(l=>l.id===Ls.id); if (has) openCh.add(c.id);
+      return `<div class="chap${openCh.has(c.id)?" open":""}" data-id="${c.id}"><button class="chap-h"><span class="num">${c.num}</span><span>${c.title}</span><span class="car">›</span></button><div class="chap-b"><div><ul>${c.lessons.map(l=>l.id===Ls.id?`<li class="is-current">${l.title}</li>`:l.href?`<li class="has-link"><a href="${l.href}">${l.title} →</a></li>`:`<li>${l.title}</li>`).join("")}</ul></div></div></div>`; }).join("");
+    tree.querySelectorAll(".chap-h").forEach(b=>b.onclick=()=>{ const c=b.parentNode, id=c.dataset.id; c.classList.toggle("open"); if (c.classList.contains("open")) openCh.add(id); else openCh.delete(id); });
+    const pct=state.done?100:Math.round((state.step+1)/N*100);
+    $("#progBar").style.width=pct+"%"; const qi=Ls.steps.map((s,i)=>s.quiz?i:-1).filter(i=>i>=0), right=qi.filter(i=>answers["s"+i]===correctIdx(Ls.steps[i].quiz)).length;
+    $("#progTxt").textContent=`${state.step+1}/${N} 스텝 · 정답 ${right}/${qi.length}${state.done?" · 완료":""}`;
+  }
+  function togglePause(){ state.paused=!state.paused; Engine.setPaused(state.paused); $("#pauseBtn").textContent=state.paused?"▶ 재생":"❚❚ 일시정지"; $("#pauseBtn").classList.toggle("is-on",state.paused); }
+  function replay(){ const prev=state.step>0?Ls.steps[state.step-1].scene:EMPTY; Engine.replay(prev, sceneFor().sc); }
+  function setLayout(){ const w=innerWidth, h=innerHeight; document.documentElement.dataset.layout=(w>=1200&&h>=560)?"desktop":(w>=960&&h>=600)?"tablet":"stack"; }
+  function init(){
+    for (const k of ["paper","sheet","card","stage","line","lineStrong","ink","ink2","muted","accent","accent2","good","warn","bad"]) document.documentElement.style.setProperty("--"+k, THEME[k]);
+    setLayout(); addEventListener("resize", setLayout);
+    document.title=Ls.title+" | 클라우드 보안 레슨";
+    $("#lTitle").textContent=Ls.title; $("#lSummary").textContent=Ls.summary;
+    $("#lChips").innerHTML=`<span class="chip-t">⏱ ${Ls.minutes}분</span><span class="chip-t">${LEVEL[Ls.level]||Ls.level}</span><span class="chip-t">${N}스텝</span>`;
+    const ch=Ls.course.chapters.find(c=>c.lessons.some(l=>l.id===Ls.id)), ls=ch&&ch.lessons.find(l=>l.id===Ls.id);
+    $("#crumb").textContent=ch?`${Ls.course.title} / ${ch.num}. ${ch.title} / ${ls.title}`:Ls.course.title;
+    $("#legend").innerHTML=Ls.legend.map(l=>{ const c=THEME.packets[l.kind]||"#ccc", sq=["heavy","write","msg","poison"].includes(l.kind); return `<span><b class="${sq?"sq":""}" style="background:${c};${l.kind==="ping"?"border-color:"+THEME.good:""}"></b>${l.label}</span>`; }).join("");
+    $("#prevBtn").onclick=e=>{ if (state.step===0 && Ls.prev) location.href=Ls.prev.href; else go(state.step-1); };
+    $("#nextBtn").onclick=e=>{ if (state.step<N-1) go(state.step+1); else { save(); if (Ls.next) location.href=Ls.next.href; else { e.currentTarget.textContent="레슨 완료 ✓"; renderTree(); } } };
+    if (Ls.glossary && Ls.glossary.length) $("#glossary").innerHTML=`<details class="gloss" open><summary>용어 풀이</summary><dl>${Ls.glossary.map(g=>`<dt>${g.term}</dt><dd>${g.def}</dd>`).join("")}</dl></details>`; else $("#glossary").remove();
+    $("#replayBtn").onclick=e=>{ replay(); };
+    $("#pauseBtn").onclick=e=>{ togglePause(); };
+    $("#drawerBtn").onclick=()=>document.documentElement.classList.toggle("drawer-open");
+    addEventListener("keydown", e=>{
+      if (e.target.closest && e.target.closest("input,textarea")) return;
+      if (document.documentElement.dataset.mode!=="steps") return;
+      if (e.key==="ArrowRight"){ e.preventDefault(); go(state.step+1); }
+      else if (e.key==="ArrowLeft"){ e.preventDefault(); go(state.step-1); }
+      else if (e.key==="r"||e.key==="R"){ replay(); }
+      else if (e.code==="Space"){ if (e.target.closest && e.target.closest("button,a,summary,[role=button]")) return; e.preventDefault(); togglePause(); }
+    });
+    const bank=[]; Ls.steps.forEach((s,i)=>{ if (s.quiz) bank.push(Object.assign({key:"s"+i},s.quiz,{reveal:undefined})); (s.review||[]).forEach((q,j)=>bank.push(Object.assign({key:`s${i}r${j}`},q))); });
+    store("tutor:bank:"+Ls.id, JSON.stringify(bank));
+    $("#svg").setAttribute("role","img");
+    if (state.paused){ $("#pauseBtn").textContent="▶ 재생"; $("#pauseBtn").classList.add("is-on"); }
+    addEventListener("hashchange", route);
+    route();
+  }
+  return {init};
+})();
+App.init();
+</script>
+</body>
+</html>
