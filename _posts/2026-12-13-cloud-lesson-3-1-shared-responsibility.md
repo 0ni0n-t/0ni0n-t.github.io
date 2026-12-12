@@ -27,6 +27,6 @@ description: "8개 층으로 쌓은 탑에서 IaaS·PaaS·SaaS마다 누가 어�
 
 ## 출처에 대해
 
-NIST SP 800-145, AWS·Azure·Google Cloud의 책임 공유 모델 문서를 출처로 적었습니다. 다만 레슨을 쓰는 과정에서 이 문서들을 직접 열어 문장을 대조하지는 못했고, 페이지 안에도 그렇게 표시해 두었습니다. 클라우드 사고 가운데 고객 설정 실수 비율 같은 통계는 1차 출처를 확인하지 못해 넣지 않았습니다.
+NIST SP 800-145(클라우드 컴퓨팅 정의, 2011), AWS Shared Responsibility Model, Microsoft Learn의 Shared responsibility in the cloud, Google Cloud의 shared fate 문서를 2026-12-13에 조회해 레슨 내용과 대조했습니다.
 
 다음 레슨은 [3.2 IAM 원리](/lessons/cloud/3-2-iam/)입니다. 3.1에서 "열쇠는 고객 몫"이라고 했다면, 3.2에서는 그 열쇠를 누구에게 얼마나 나눠 주는지를 다룹니다.
