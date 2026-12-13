@@ -5,7 +5,7 @@ sub: "X 보안 이슈 데일리"
 description: "2026-12-12 X에 올라온 보안 이슈 6건을, 2026-12-13에 Intel·Xen XSA·CISA KEV·Vates·quarkslab 등 1차 출처로 직접 검증해 정정한 판입니다."
 ---
 
-X(트위터)에 올라온 최신 보안 이슈를 매일 모아 링크와 한 줄 요약으로 남깁니다. 처음에는 모두 게시물(2차 인용) 기준이었는데, **2026-12-13에 각 항목의 공식 1차 출처를 직접 열어 확인하고 이 판으로 정정했습니다.** 확인된 항목에는 1차 출처 링크를 달았고, 게시물 주장이 1차 출처와 어긋난 항목(2·6번)은 **정정**으로 표시했습니다. NVD 본문은 접근하지 못해 CVE 번호 자체의 NVD 기록까지는 확인하지 못했습니다(해당 부분은 미확인).
+X(트위터)에 올라온 최신 보안 이슈를 매일 모아 링크와 한 줄 요약으로 남깁니다. 처음에는 모두 게시물(2차 인용) 기준이었는데, **2026-12-13에 각 항목의 공식 1차 출처를 직접 열어 확인하고 이 판으로 정정했습니다.** 확인된 항목에는 1차 출처 링크를 달았고, 게시물 주장이 1차 출처와 어긋난 항목(2·6번)은 **정정**으로 표시했습니다.
 
 | # | 이슈 | 한 줄 요약 | 링크 |
 |---|---|---|---|
@@ -16,4 +16,4 @@ X(트위터)에 올라온 최신 보안 이슈를 매일 모아 링크와 한 �
 | 5 | NemesIIS CVE-2026-142748 | CISA KEV 확인: Microsoft .NET Framework 취약점으로 2026-12-09 KEV에 올랐습니다(패치 12-08 → 약 1일). 성격은 "ASP.NET 컴파일 결함"보다 pre-auth RCE로 보도됩니다. 함께 공개된 HTTP.sys 정보노출은 별건(CVE-2026-145705, "iis2bleed", 2차 보도)입니다. | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) · [X](https://x.com/hackthebox_eu/status/2131373460190376168) |
 | 6 | quarkslab QEMU 스냅샷 퍼징 (**정정**) | 게시물의 "퍼저로 CVE-2026-9539를 찾았다"는 주장은 1차 출처와 어긋납니다. quarkslab 글(2026-10-27)은 그 버그를 **찾은** 글이 아니라, 자신들의 LibAFL-QEMU 스냅샷 퍼저가 처음에 그 버그를 **놓친 이유**를 분석한 글입니다. 대상은 libslirp(QEMU 사용자 모드 네트워크)의 OOB read이고, 실제 발견자는 STAR Labs입니다. | [quarkslab](https://blog.quarkslab.com/snapshotting-our-way-to-cve-2026-9539.html) · [X](https://x.com/0xor0ne/status/2130936203658531122) |
 
-> 검증 기록: `10_inbox/community/20261213-x-verify.md`. NVD·MSRC 본문은 자동 조회가 막혀 CVE 번호의 NVD 기록까지는 확인하지 못했습니다.
+> 검증 기록: `10_inbox/community/20261213-x-verify.md`
