@@ -5,8 +5,6 @@ sub: "X 보안 이슈 데일리"
 description: "2026-12-12 X에 올라온 보안 이슈 6건을, 2026-12-13에 Intel·Xen XSA·CISA KEV·Vates·quarkslab 등 1차 출처로 직접 검증해 정정한 판입니다."
 ---
 
-X(트위터)에 올라온 최신 보안 이슈를 매일 모아 링크와 한 줄 요약으로 남깁니다. 처음에는 모두 게시물(2차 인용) 기준이었는데, **2026-12-13에 각 항목의 공식 1차 출처를 직접 열어 확인하고 이 판으로 정정했습니다.** 확인된 항목에는 1차 출처 링크를 달았고, 게시물 주장이 1차 출처와 어긋난 항목(2·6번)은 **정정**으로 표시했습니다.
-
 | # | 이슈 | 한 줄 요약 | 링크 |
 |---|---|---|---|
 | 1 | Etherscape (Intel INT31) | Intel 뉴스룸 확인: Black Hat Europe(런던) 2026-12-10 "Escape the Ether" 발표로, SR-IOV 네트워크 카드의 제어 평면을 노려 클라우드 격리를 깨는 기법입니다. high/critical 25건 이상이 묶여 있고 공개 전에 패치·완화가 배포됐습니다. "하이퍼바이저 종류와 무관"·"실제 악용 없음"은 2차 보도이고 Intel 페이지에서는 확인되지 않았습니다. 개별 CVE 목록은 정보 부족. | [Intel](https://www.intel.com/content/www/us/en/newsroom/news/client-computing/etherscape-network-cards-cloud-isolation.html) · [X](https://x.com/TweetThreatNews/status/2131361389897723949) · [X](https://x.com/vulnfox_ai/status/2131373685873508721) |
