@@ -46,7 +46,11 @@ const stars = Array.from({ length: 70 }, (_, i) => ({ cx: `${((i * 61.803 + 7) %
     </div>
     <figure class="sea" aria-label="바다 단면도. 가로는 시간, 세로는 깊이이고, 글마다 어느 층까지 다뤘는지 줄로 보여 줍니다.">
       <div class="strata">
-        {LAYERS.map((layer, i) => <div class={`row l${i + 1}`}><span>{layer}<small>{count(layer) ? `${count(layer)}편` : '아직 없음'}</small></span></div>)}
+        {LAYERS.map((layer, i) => (
+          <div class={`row l${i + 1}`}>
+            {count(layer) ? <a href={`#layer-${i + 1}`} data-layer={i + 1} data-name={layer}><b>{layer}</b><small>{count(layer)}편</small></a> : <span>{layer}<small>아직 없음</small></span>}
+          </div>
+        ))}
         <div class="glint" id="glint"></div>
         <div class="bores">
           {lines.map((post) => {
@@ -54,24 +58,24 @@ const stars = Array.from({ length: 70 }, (_, i) => ({ cx: `${((i * 61.803 + 7) %
             const deepest = Math.max(...mine);
             const layers = post.data.layers.join(', ');
             return (
-              <a class="bore" href={urlOf(post)} aria-label={`${post.data.title}. 층: ${layers}`} data-title={post.data.title} data-note={`${dateOf(post)}, ${post.data.how}, ${layers}`}>
+              <a class="bore" data-layers={mine.join(' ')} href={urlOf(post)} aria-label={`${post.data.title}. 층: ${layers}`} data-title={post.data.title} data-note={`${dateOf(post)}, ${layers}`}>
                 {LAYERS.map((_, i) => <i class:list={[{ hit: mine.includes(i + 1), end: i + 1 === deepest, past: i + 1 > deepest }]} />)}
               </a>
             );
           })}
         </div>
       </div>
-      <figcaption class="read" id="read"><b>배에서 내린 줄 하나가 글 하나입니다</b><span>왼쪽이 오래된 글이고, 동그라미가 그 글이 다룬 층입니다. 줄을 고르면 글이 열립니다.</span></figcaption>
+      <figcaption class="read" id="read"><b>배에서 내린 줄 하나가 글 하나입니다</b><span>왼쪽의 기술 이름을 누르면 그 기술을 다룬 글만 모아 봅니다. 줄을 누르면 그 글이 열립니다.</span></figcaption>
     </figure>
   </div>
   <div class="wrap">
-    <div class="bar">
-      <h2>모든 글</h2>
-      <label class="find">글 찾기 <input type="search" id="find" placeholder="예: IAM, 커널, 실습" autocomplete="off" /></label>
+    <div class="bar" id="posts">
+      {LAYERS.map((_, i) => <i class="stop" id={`layer-${i + 1}`} />)}
+      <div class="pick"><h2 id="heading" aria-live="polite">모든 글</h2><a href="#posts" id="all" hidden>모든 글 보기</a></div>
+      <label class="find">글 찾기 <input type="search" id="find" placeholder="예: IAM, 커널, EKS" autocomplete="off" /></label>
     </div>
     <div class="list" id="list"><PostList posts={posts} /></div>
     <p class="none" id="none" role="status" hidden>맞는 글이 없습니다. 다른 낱말로 찾거나 위에서 카테고리를 골라 보세요.</p>
-    <p class="key">초록 표시는 제 환경에서 직접 해 보고 출력까지 남긴 글에만 붙습니다.</p>
   </div>
   <script>
     import '../scripts/home';
