@@ -1,8 +1,10 @@
 ---
-title: "[사고 분석] Barracuda 침해 — 일이 끝난 뒤에도 살아 있던 외주 업체의 클라우드 키"
+title: "Barracuda 침해: 일이 끝난 뒤에도 살아 있던 외주 업체의 클라우드 키"
 category: tech-docs
 sub: "AWS"
 description: "2026년 11월 공개된 Barracuda 클라우드 침해를 보안 초보자의 질문으로 따라가며, 폐기되지 않은 액세스 키 하나가 어떻게 클러스터까지 이어졌는지 공식 발표와 문서로 확인하고 내 EKS 랩에 적용해 봅니다."
+how: 원문 대조
+layers: [ID·권한, 클라우드 서비스, 컨테이너]
 date: 2026-11-24 20:00:00 +0900
 ---
 
@@ -12,9 +14,9 @@ Barracuda가 직접 낸 글([B1](https://blog.barracuda.com/2026/11/11/anatomy-o
 
 Barracuda는 2026년 11월 10일 공지와 11월 11일 블로그에서, 외주 AI 업체에 과거 프로젝트용으로 준 클라우드 액세스 키가 프로젝트가 끝난 뒤에도 폐기되지 않았고 그 키가 쓰였다고 밝혔습니다 ([B1](https://blog.barracuda.com/2026/11/11/anatomy-of-a-machine-speed-intrusion), [B2](https://trust.barracuda.com/security/barracuda-xdr-integration-credentials)).
 
-이 글은 "회수되지 않은 신뢰(키, 역할, 토큰)"를 다루는 3편 시리즈의 1편입니다. [2편]({{ "/tech-docs/2026/11/24/qubole-trusted-cross-account-role/" | relative_url }})은 Qubole의 교차 계정 역할, [3편]({{ "/tech-docs/2026/11/24/coupang-unrotated-signing-key/" | relative_url }})은 쿠팡의 서명 키입니다.
+이 글은 "회수되지 않은 신뢰(키, 역할, 토큰)"를 다루는 3편 시리즈의 1편입니다. [2편](/tech-docs/2026/11/24/qubole-trusted-cross-account-role/)은 Qubole의 교차 계정 역할, [3편](/tech-docs/2026/11/24/coupang-unrotated-signing-key/)은 쿠팡의 서명 키입니다.
 
-저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 직접 만들어 돌려 본 초보자입니다([랩 글]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})). 랩에서 로그를 뒤져 본 뒤라 이 뉴스가 남의 일처럼 읽히지 않았습니다.
+저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 직접 만들어 돌려 본 초보자입니다([랩 글](/tech-docs/2026/11/23/eks-container-forensics-lab/)). 랩에서 로그를 뒤져 본 뒤라 이 뉴스가 남의 일처럼 읽히지 않았습니다.
 
 ### 뉴스를 처음 읽고 든 질문
 
@@ -48,7 +50,7 @@ AWS 모범 사례에는 워크로드에 임시 자격 증명을 쓰고, 최소 �
 
 [B1](https://blog.barracuda.com/2026/11/11/anatomy-of-a-machine-speed-intrusion)의 타임라인을 따라갔습니다. 그림 번호는 아래 목록과 같습니다.
 
-![Barracuda 침입 경로 타임라인]({{ '/assets/img/posts/barracuda-intrusion-path.svg' | relative_url }})
+![Barracuda 침입 경로 타임라인](/assets/img/posts/barracuda-intrusion-path.svg)
 
 1. 업체에 준 키: 2026년 11월 1일 04:33 UTC에 이 키로 첫 호출이 있었다고 합니다 ([B1](https://blog.barracuda.com/2026/11/11/anatomy-of-a-machine-speed-intrusion)).
 2. 클라우드 계정: 공격자는 자원을 훑고 계정에 저장된 비밀값(AWS 키, Azure 서비스 주체의 비밀)을 읽었습니다. 서비스 주체는 프로그램이 클라우드에 로그인할 때 쓰는 신분입니다.
@@ -158,13 +160,13 @@ hostPath가 정확히 어떻게 동작하는지는 [Volumes 문서](https://kube
 
 ## 읽고 나서 떠오른 우리 프로젝트
 
-Barracuda가 11월 4일 저녁에 컨테이너를 제거했다는 대목을 읽다가 팀에서 했던 [컨테이너 포렌식 프로젝트]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})가 떠올랐습니다. 그때 파드를 재시작하자 메모리에 있던 토큰과 /tmp의 파일은 사라졌고, 영구 볼륨의 파일과 중앙으로 보낸 로그만 남았습니다. 그래서 지우기 전에 스냅샷부터 떴습니다. Barracuda가 컨테이너를 지우기 전에 무엇을 남겼는지는 공식 글에 없어서 모릅니다. 다만 침입자를 빨리 내보내는 일과 증거를 남기는 일이 같은 순간에 부딪힌다는 것은 직접 겪어 봐서 알 것 같았습니다.
+Barracuda가 11월 4일 저녁에 컨테이너를 제거했다는 대목을 읽다가 팀에서 했던 [컨테이너 포렌식 프로젝트](/tech-docs/2026/11/23/eks-container-forensics-lab/)가 떠올랐습니다. 그때 파드를 재시작하자 메모리에 있던 토큰과 /tmp의 파일은 사라졌고, 영구 볼륨의 파일과 중앙으로 보낸 로그만 남았습니다. 그래서 지우기 전에 스냅샷부터 떴습니다. Barracuda가 컨테이너를 지우기 전에 무엇을 남겼는지는 공식 글에 없어서 모릅니다. 다만 침입자를 빨리 내보내는 일과 증거를 남기는 일이 같은 순간에 부딪힌다는 것은 직접 겪어 봐서 알 것 같았습니다.
 
 로깅도 비슷했습니다. 프로젝트에서 몇몇 로그를 공격 중간에 켰더니 그 앞 단계는 끝내 볼 수 없었습니다. Barracuda도 사고 뒤에야 전체 감사 로깅을 켰다고 했습니다. 로그는 사고가 나기 전에 켜 둬야 쓸모가 있다는 걸 이번에 남의 사고로 한 번 더 확인했습니다.
 
 ## 다음 편 예고
 
-[2편]({{ "/tech-docs/2026/11/24/qubole-trusted-cross-account-role/" | relative_url }})은 Qubole의 교차 계정 역할입니다. 키 대신 신뢰 관계가 남아 있을 때 어떤 일이 생기는지 이어서 찾아보겠습니다.
+[2편](/tech-docs/2026/11/24/qubole-trusted-cross-account-role/)은 Qubole의 교차 계정 역할입니다. 키 대신 신뢰 관계가 남아 있을 때 어떤 일이 생기는지 이어서 찾아보겠습니다.
 
 ## 참고
 

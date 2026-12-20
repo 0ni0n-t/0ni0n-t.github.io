@@ -1,8 +1,10 @@
 ---
-title: "[논문 리뷰] HyperAudit — 커널을 뺏겨도 지워지지 않는 감사 로그 (USENIX Security 2026)"
+title: "HyperAudit: 커널을 뺏겨도 지워지지 않는 감사 로그"
 category: papers-conferences
 sub: "논문 리뷰"
 description: "게스트 커널이 장악돼도 침해 전 로그를 지킬 수 있을까? 하이퍼바이저가 숨긴 수집기로 이 문제를 푼 HyperAudit을 처음 읽는 사람 기준으로 정리합니다."
+how: 원문 대조
+layers: [OS·커널, 하이퍼바이저]
 ---
 
 > **논문 정보**
@@ -131,7 +133,7 @@ t2  (뒤늦게) 버퍼가 디스크로 저장됨 ──▶ 정작 침입 흔적�
 
 ### 구성 요소 3개
 
-![HyperAudit 구성도. 감사 대상 VM 안의 숨은 영역에 수집기와 로그 버퍼가 있고, Secure VM이 공유 버퍼에서 로그를 가져가 저장하며, 하이퍼바이저가 숨은 영역을 주입·보호한다]({{ '/assets/img/posts/hyperaudit-architecture.svg' | relative_url }})
+![HyperAudit 구성도. 감사 대상 VM 안의 숨은 영역에 수집기와 로그 버퍼가 있고, Secure VM이 공유 버퍼에서 로그를 가져가 저장하며, 하이퍼바이저가 숨은 영역을 주입·보호한다](/assets/img/posts/hyperaudit-architecture.svg)
 
 그림의 주황 점선 영역은 게스트 커널이 존재 자체를 모르는 메모리입니다. 그림 속 ①~⑥은 아래 "시스템 콜 하나가 처리되는 순서"의 번호와 같습니다.
 

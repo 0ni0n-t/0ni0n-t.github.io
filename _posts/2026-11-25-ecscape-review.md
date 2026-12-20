@@ -1,8 +1,13 @@
 ---
-title: "[컨퍼런스 리뷰] ECS-cape — 컨테이너를 탈출하지 않고 다른 태스크의 IAM 역할에 닿는 길 (Black Hat USA 2025)"
+title: "ECS-cape: 컨테이너를 탈출하지 않고 다른 태스크의 IAM 역할에 닿는 길"
 category: papers-conferences
 sub: "컨퍼런스 발표"
 description: "컨테이너를 탈출하지 않아도 같은 EC2 위 다른 태스크의 IAM 역할에 닿을 수 있다는 Black Hat USA 2025 발표를 질문으로 따라가고, AWS 환경에서 전제 조건과 차단 지점을 직접 확인한 기록입니다."
+how: 직접 실습
+layers: [ID·권한, 클라우드 서비스, 컨테이너]
+how_note: "전제 조건과 차단 지점만 재현했고, 공격 자체는 재현하지 않았습니다. 설명은 원문과 대조했습니다."
+env: "AWS 서울 리전, ECS on EC2 (t3.micro, bridge, IMDSv2 필수), Fargate (awsvpc)"
+scope: "이미 공개된 발표입니다. 에이전트로 위장하는 방법은 개념까지만 적습니다."
 ---
 
 미션은 DEFCON, Black Hat 같은 해외 컨퍼런스 영상을 보고 자신만의 스타일로 리뷰하는 것입니다. 이 글은 Black Hat USA 2025의 ECS-cape 발표를 골라, 공개된 슬라이드와 발표자의 원글, AWS 문서를 기준으로 정리하고 AWS 계정에서 직접 확인한 실습을 더했습니다.
@@ -219,7 +224,7 @@ AWS 보안 모범 사례 문서도 같은 방향입니다.
 
 방어 관점에서 확인할 수 있는 것만 AWS 서울 리전(ap-northeast-2)에서 직접 했습니다. 아래 그림은 실습 환경의 지도입니다. 그림 번호 1~6은 단계 B~F와 이어집니다.
 
-![실습 지도: 같은 EC2 위 low/high 태스크, ecs-agent, 자격 증명 엔드포인트, IMDS, 차단 지점, CloudTrail, Fargate]({{ '/assets/img/posts/ecscape-review-lab-map.svg' | relative_url }})
+![실습 지도: 같은 EC2 위 low/high 태스크, ecs-agent, 자격 증명 엔드포인트, IMDS, 차단 지점, CloudTrail, Fargate](/assets/img/posts/ecscape-review-lab-map.svg)
 
 - 단계 A: 환경 만들기. 같은 EC2 한 대에 low 태스크, high 태스크, ecs-agent를 둔다.
 - 그림 1, 단계 B: 정상 흐름. 태스크마다 자기 역할의 자격 증명만 받는지 본다.
@@ -392,27 +397,27 @@ ECS_CLUSTER=ecscape-lab
 
 컨테이너 인스턴스가 하나 등록됐고, 인스턴스 역할에는 `AmazonSSMManagedInstanceCore`와 `AmazonEC2ContainerServiceforEC2Role`이 붙어 있으며, 호스트에서 `ecs-agent` 컨테이너가 healthy 상태로 돌고 있습니다. `/etc/ecs/ecs.config`에는 클러스터 이름만 있습니다. 콘솔에서도 같은 상태를 확인했습니다.
 
-![ECS 콘솔의 클러스터 ecscape-lab 인프라 화면]({{ '/assets/img/posts/ecscape-review/01-ecs-cluster.jpg' | relative_url }})
+![ECS 콘솔의 클러스터 ecscape-lab 인프라 화면](/assets/img/posts/ecscape-review/01-ecs-cluster.jpg)
 
 *클러스터 ecscape-lab의 인프라 탭. 용량 공급자 0, 컨테이너 인스턴스 1개(t3.micro, 활성, EC2)입니다.*
 
-![ECS 태스크 목록]({{ '/assets/img/posts/ecscape-review/02-ecs-tasks.jpg' | relative_url }})
+![ECS 태스크 목록](/assets/img/posts/ecscape-review/02-ecs-tasks.jpg)
 
 *태스크 4개. ecscape-high:1과 ecscape-low:1은 실행 중이고 ecscape-fargate:1과 ecscape-cli:1은 중지됨입니다.*
 
-![low 태스크 정의]({{ '/assets/img/posts/ecscape-review/03-taskdef-low.jpg' | relative_url }})
+![low 태스크 정의](/assets/img/posts/ecscape-review/03-taskdef-low.jpg)
 
 *ecscape-low:1. 태스크 역할 ecscape-lab-task-role, 실행 역할 없음, 네트워크 모드 bridge, 앱 환경 EC2입니다.*
 
-![high 태스크 정의]({{ '/assets/img/posts/ecscape-review/04-taskdef-high.jpg' | relative_url }})
+![high 태스크 정의](/assets/img/posts/ecscape-review/04-taskdef-high.jpg)
 
 *ecscape-high:1. 태스크 역할 ecscape-lab-high-role, 네트워크 모드 bridge, 앱 환경 EC2입니다.*
 
-![IAM 역할 검색 결과]({{ '/assets/img/posts/ecscape-review/06-iam-roles.jpg' | relative_url }})
+![IAM 역할 검색 결과](/assets/img/posts/ecscape-review/06-iam-roles.jpg)
 
 *역할 이름에 ecscape-lab을 검색한 결과 4개. exec-role, high-role, task-role은 ecs-tasks를, instance-role은 ec2를 신뢰합니다.*
 
-![low 역할의 인라인 정책]({{ '/assets/img/posts/ecscape-review/07-iam-task-policy.jpg' | relative_url }})
+![low 역할의 인라인 정책](/assets/img/posts/ecscape-review/07-iam-task-policy.jpg)
 
 *ecscape-lab-task-role의 인라인 정책 list-buckets-only. 허용 작업은 s3:ListAllMyBuckets 하나, 리소스는 전체(`*`)입니다.*
 
@@ -424,7 +429,7 @@ ECS_CLUSTER=ecscape-lab
 
 ```bash
 # 호스트에서 (SSM Run Command, hostrun.sh)
-for c in $(docker ps --format '{% raw %}{{.Names}}{% endraw %}' | grep -v ecs-agent); do
+for c in $(docker ps --format '{{.Names}}' | grep -v ecs-agent); do
   echo "== container: $c"
   # 컨테이너 안: 자기 태스크 자격 증명 엔드포인트에 묻고 RoleArn·Expiration 만 추림
   docker exec $c sh -c 'echo URI=$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI | sed -E "s/[0-9a-f-]{20,}/<id>/"
@@ -451,7 +456,6 @@ low 컨테이너는 `ecscape-lab-task-role`, high 컨테이너는 `ecscape-lab-h
 목적은 원글이 든 전제인 IMDS 도달 가능성이 이 환경에서 성립하는지 보는 것입니다(그림 2). low 컨테이너 안에서 IMDSv2 토큰을 요청하고, 인스턴스 ID와 인스턴스 역할 이름만 조회하는 확인 스크립트입니다. 자격 증명 본문은 조회하지 않습니다.
 
 labC-check.sh
-{% raw %}
 ```bash
 C=$(docker ps --format "{{.Names}}" | grep ecscape-low)
 echo "== container: $C (low task)"
@@ -460,7 +464,6 @@ T=$(curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-me
 [ -n "$T" ] && { echo -n "instance-id: "; curl -s -m 3 -H "X-aws-ec2-metadata-token: $T" http://169.254.169.254/latest/meta-data/instance-id; echo;
 echo -n "instance role name: "; curl -s -m 3 -H "X-aws-ec2-metadata-token: $T" http://169.254.169.254/latest/meta-data/iam/security-credentials/; echo; }'
 ```
-{% endraw %}
 
 기록된 출력입니다.
 
@@ -479,7 +482,7 @@ instance role name: ecscape-lab-instance-role
 
 목적은 IMDS 응답 hop limit 설정 하나가 컨테이너의 IMDS 접근에 영향을 주는지 보는 것입니다(그림 3). 변경 전 EC2 콘솔의 인스턴스 메타데이터 옵션 창은 이랬습니다. 창을 연 채 저장하지 않고 취소한 화면으로, IMDSv2 필수와 홉 제한 2를 확인했습니다.
 
-![EC2 인스턴스 메타데이터 옵션 수정 창]({{ '/assets/img/posts/ecscape-review/05-ec2-metadata.jpg' | relative_url }})
+![EC2 인스턴스 메타데이터 옵션 수정 창](/assets/img/posts/ecscape-review/05-ec2-metadata.jpg)
 
 *메타데이터 서비스 활성화, IMDSv2 필수, HTTP PUT 응답 홉 제한 2. 저장하지 않고 취소했습니다.*
 
@@ -539,7 +542,7 @@ hop limit이 2로 복원된 상태(`required 2`)에서 규칙을 넣자 컨테�
 
 `14`는 계정의 버킷 수이고, `list-buckets OK`는 허용된 호출 성공, `describe-instances DENIED`는 허용되지 않은 호출 거부입니다. 이 호출은 태스크가 자기 역할 자격 증명으로 한 정상 호출이며, 가로챈 자격 증명을 쓴 것이 아닙니다.
 
-![태스크 로그 스트림의 cli 출력]({{ '/assets/img/posts/ecscape-review/09-logs-cli.jpg' | relative_url }})
+![태스크 로그 스트림의 cli 출력](/assets/img/posts/ecscape-review/09-logs-cli.jpg)
 
 *CloudWatch Logs의 cli 스트림. 14, list-buckets OK, describe-instances DENIED, 시각 2026-11-25T07:24:34Z가 보입니다.*
 
@@ -555,17 +558,17 @@ CloudTrail에서 같은 두 호출을 찾은 기록입니다(조회 필드만 �
 
 위 출력 맨 아래 괄호 줄은 실측이 아닌 원글 서술의 메모입니다. 컨테이너에서 IMDS를 읽는 요청은 CloudTrail 이벤트를 만들지 않는다는 내용으로, 원글 Step 1에 나옵니다. 실측으로 확인한 것은 위 두 이벤트입니다. 두 이벤트 모두 사용자는 `assumed-role/ecscape-lab-task-role/<태스크 ID>`이고, 허용되지 않은 DescribeInstances는 `Client.UnauthorizedOperation`으로 기록됐습니다. 시각은 UTC이며 07시 24분은 한국 시각 16시 24분입니다. 콘솔의 이벤트 기록에서도 확인했습니다.
 
-![CloudTrail 이벤트 기록의 ListBuckets 목록]({{ '/assets/img/posts/ecscape-review/10-cloudtrail-list.jpg' | relative_url }})
+![CloudTrail 이벤트 기록의 ListBuckets 목록](/assets/img/posts/ecscape-review/10-cloudtrail-list.jpg)
 
 *이벤트 기록의 ListBuckets 한 줄. 사용자 이름이 태스크 ID이고 이벤트 소스는 s3.amazonaws.com입니다.*
 
-![ListBuckets 이벤트 레코드]({{ '/assets/img/posts/ecscape-review/11-cloudtrail-detail.jpg' | relative_url }})
+![ListBuckets 이벤트 레코드](/assets/img/posts/ecscape-review/11-cloudtrail-detail.jpg)
 
 *userIdentity.type은 AssumedRole, sessionIssuer.userName은 ecscape-lab-task-role, creationDate는 2026-11-25T07:24:22Z입니다. inScopeOf의 issuerType은 `AWS::ECS::Task`, credentialsIssuedTo는 태스크 ARN입니다.*
 
-![DescribeInstances 이벤트 레코드]({{ '/assets/img/posts/ecscape-review/12-cloudtrail-describe.jpg' | relative_url }})
+![DescribeInstances 이벤트 레코드](/assets/img/posts/ecscape-review/12-cloudtrail-describe.jpg)
 
-*같은 inScopeOf(AWS::ECS::Task)를 가진 DescribeInstances 이벤트. eventTime 07:24:34Z, sourceIPAddress <PUBLIC_IP>, errorCode Client.UnauthorizedOperation, readOnly true입니다.*
+*같은 inScopeOf(AWS::ECS::Task)를 가진 DescribeInstances 이벤트. eventTime 07:24:34Z, sourceIPAddress &lt;PUBLIC_IP&gt;, errorCode Client.UnauthorizedOperation, readOnly true입니다.*
 
 조사 관점에서 볼 점은 레코드의 `inScopeOf` 필드입니다. `issuerType`이 `AWS::ECS::Task`이고 `credentialsIssuedTo`에 이 자격 증명이 발급된 태스크의 ARN이 적혀 있습니다. 원글은 가로챈 자격 증명의 사용이 피해 태스크의 역할로 귀속된다고 적었습니다. 그렇다면 로그의 호출자가 어느 역할인지만 보면 정상 호출과 구분되지 않을 수 있으므로, 자격 증명이 발급된 태스크와 호출이 나온 환경(IP, 시각, API 종류)이 맞는지 대조하는 것이 조사의 출발점이 됩니다. 이 실습에서 직접 확인한 것은 필드가 기록된다는 사실입니다.
 
@@ -583,7 +586,7 @@ CloudTrail에서 같은 두 호출을 찾은 기록입니다(조회 필드만 �
 
 IMDS 요청은 연결 자체가 되지 않았고(`http=000`, curl 종료 코드 7은 연결 실패), 태스크 자격 증명 엔드포인트는 환경 변수가 설정되어 있고 응답 코드 200이었습니다.
 
-![Fargate 태스크의 CloudWatch 로그]({{ '/assets/img/posts/ecscape-review/08-logs-fargate.jpg' | relative_url }})
+![Fargate 태스크의 CloudWatch 로그](/assets/img/posts/ecscape-review/08-logs-fargate.jpg)
 
 */ecs/ecscape-lab의 fargate 스트림. IMDS는 http=000 exit=7, 태스크 자격 증명 엔드포인트는 http=200입니다.*
 
