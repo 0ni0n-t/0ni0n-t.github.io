@@ -1,0 +1,56 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../../../layouts/Base.astro';
+import How from '../../../../../components/How.astro';
+import PostList from '../../../../../components/PostList.astro';
+import { LAYERS } from '../../../../../data/layers';
+import { categoryOf } from '../../../../../data/categories';
+import { dateOf, getPosts, minutesOf, pathParts, relatedTo, type Post } from '../../../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: pathParts(post), props: { post, related: relatedTo(post, posts) } }));
+}
+const { post, related } = Astro.props as { post: Post; related: Post[] };
+const { title, description, category, sub, how, how_note, env, scope, layers } = post.data;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<Base title={title} description={description} category={category} published={dateOf(post)}>
+  <article>
+    <header class="a-head tide">
+      <div class="a-title">
+        <h1>{title}</h1>
+        <p>{description}</p>
+        <p class="by"><a href={`/categories/${category}/`}>{categoryOf(category).name}</a>{sub && `, ${sub}`}, <time datetime={dateOf(post)}>{dateOf(post)}</time>, 읽는 데 약 {minutesOf(post)}분</p>
+      </div>
+      <div class="a-core" role="img" aria-label={layers.length ? `이 글이 다루는 층: ${layers.join(', ')}` : '특정 층을 다루지 않는 글'}>
+        {LAYERS.map((l, i) => <span class:list={[`l${i + 1}`, { hit: layers.includes(l) }]}>{l}</span>)}
+      </div>
+    </header>
+    <div class="voyage" id="voyage" aria-hidden="true"><i></i><svg viewBox="0 0 88 84"><use href="#boat" /></svg></div>
+    <div class="a-body">
+      {toc.length > 0 ? (
+        <details class="toc" id="toc" open>
+          <summary>목차<span id="now"></span></summary>
+          <ol><i class="drill"></i>{toc.map((h) => <li class:list={[{ sub: h.depth === 3 }]}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </details>
+      ) : (
+        <div></div>
+      )}
+      <div class="prose" id="prose">
+        <dl class="facts">
+          <div><dt>확인 방법</dt><dd><How how={how} />{how_note && `. ${how_note}`}</dd></div>
+          {env && <div><dt>환경</dt><dd>{env}</dd></div>}
+          {scope && <div><dt>공개 범위</dt><dd>{scope}</dd></div>}
+        </dl>
+        <Content />
+        {related.length > 0 && <nav class="more-posts" aria-label="이어 읽기"><h2>{layers.length ? '같은 층을 다룬 글' : '같은 카테고리의 글'}</h2><PostList posts={related} /></nav>}
+      </div>
+    </div>
+  </article>
+  <script>
+    import '../../../../../scripts/post';
+  </script>
+</Base>

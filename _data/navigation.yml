@@ -1,4 +1,0 @@
-# 상단 메뉴. _includes/header.html 이 이 목록을 반복해 그린다. 홈은 왼쪽 로고가 링크한다.
-# 카테고리는 왼쪽 사이드바에 나온다(_config.yml 의 category_names).
-- title: "About"
-  url: /about/

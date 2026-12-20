@@ -1,0 +1,28 @@
+---
+import How from './How.astro';
+import { LAYERS } from '../data/layers';
+import { dateOf, placeOf, urlOf, type Post } from '../lib/posts';
+
+const { posts } = Astro.props as { posts: Post[] };
+---
+
+{posts.map((post) => {
+  const { title, how, layers, sub } = post.data;
+  return (
+    <div class="post" data-sub={sub ?? ''} data-find={[title, placeOf(post), how, ...layers].join(' ').toLowerCase()}>
+      <time datetime={dateOf(post)}>{dateOf(post)}</time>
+      <div>
+        <a href={urlOf(post)}>{title}</a>
+        <span class="where">{placeOf(post)}</span>
+      </div>
+      <How how={how} />
+      {layers.length ? (
+        <div class="core" role="img" aria-label={`다루는 층: ${layers.join(', ')}`} title={layers.join(', ')}>
+          {LAYERS.map((l) => <i class:list={[{ hit: layers.includes(l) }]} />)}
+        </div>
+      ) : (
+        <div />
+      )}
+    </div>
+  );
+})}

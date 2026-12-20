@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { CATEGORIES, type Category } from '../../data/categories';
+import { getPosts } from '../../lib/posts';
+
+export const getStaticPaths = () => CATEGORIES.map((category) => ({ params: { slug: category.slug }, props: { category } }));
+const { category } = Astro.props as { category: Category };
+const posts = (await getPosts()).filter((p) => p.data.category === category.slug);
+const subs = Object.entries(category.subs).map(([name, about]) => ({ name, about, count: posts.filter((p) => p.data.sub === name).length }));
+---
+
+<Base title={category.name} description={category.about} category={category.slug}>
+  <div class="tide">
+    <div class="cat-head">
+      <div><h1>{category.name}</h1><p>{category.about}</p></div>
+      {category.deny.length > 0 && <div><h2>올리지 않는 것</h2><ul>{category.deny.map((d) => <li>{d}</li>)}</ul></div>}
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="subs" id="subs" role="group" aria-label="세부 카테고리">
+      <button type="button" aria-pressed="true" data-sub="" data-about="">전체 {posts.length}</button>
+      {subs.map((s) => <button type="button" aria-pressed="false" data-sub={s.name} data-about={s.about} disabled={s.count === 0}>{s.name} {s.count}</button>)}
+    </div>
+    <p class="sub-note" id="sub-note" aria-live="polite" hidden></p>
+    <div class="list" id="list"><PostList posts={posts} /></div>
+  </div>
+  <script>
+    import '../../scripts/category';
+  </script>
+</Base>

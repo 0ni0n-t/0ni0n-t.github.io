@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { Content, frontmatter } from '../content/about.md';
+import { getPosts } from '../lib/posts';
+
+const labs = (await getPosts()).filter((p) => p.data.how === '직접 실습');
+---
+
+<Base title="About" description={frontmatter.description}>
+  <div class="tide"><div class="about"><h1>0ni0n__T</h1><p>{frontmatter.description}</p></div></div>
+  <div class="wrap">
+    <div class="about">
+      <h2>직접 만들고 확인한 것</h2>
+      <div class="list"><PostList posts={labs} /></div>
+      <div class="prose"><Content /></div>
+    </div>
+  </div>
+</Base>

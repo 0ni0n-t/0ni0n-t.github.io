@@ -1,0 +1,74 @@
+---
+import { createHash } from 'node:crypto';
+import '@fontsource/gothic-a1/400.css';
+import '@fontsource/gothic-a1/500.css';
+import '@fontsource/gothic-a1/700.css';
+import '@fontsource/hahmlet/700.css';
+import '@fontsource/source-code-pro/latin-400.css';
+import '@fontsource/source-code-pro/latin-600.css';
+import '../styles/global.css';
+import skyHead from '../scripts/sky-head.js?raw';
+import Sprite from '../components/Sprite.astro';
+import { CATEGORIES } from '../data/categories';
+import { SITE } from '../data/site';
+import { getPosts } from '../lib/posts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  category?: string;
+  published?: string;
+  noindex?: boolean;
+}
+const { title, description = SITE.description, category, published, noindex = false } = Astro.props;
+const posts = await getPosts();
+const fullTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(skyHead).digest('base64')}`);
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:title" content={title ?? SITE.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={published ? 'article' : 'website'} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+    <meta property="og:locale" content="ko_KR" />
+    {published && <meta property="article:published_time" content={published} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline set:html={skyHead} />
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <Sprite />
+    <header class="mast">
+      <a class="brand" href="/">{SITE.title}</a>
+      <nav aria-label="사이트 메뉴">
+        <a href="/about/">About</a>
+        <a href={SITE.github}>GitHub</a>
+        <button type="button" class="mode" id="mode" aria-label="다크 모드" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 2.500A10 10 0 1 0 21.500 15.500 8.500 8.500 0 0 1 14.500 2.500Z" /></svg><span>어둡게</span>
+        </button>
+      </nav>
+    </header>
+    <nav class="cats" aria-label="카테고리">
+      {CATEGORIES.map((c) => (
+        <a href={`/categories/${c.slug}/`} aria-current={c.slug === category ? 'page' : undefined}>{c.name}<span>{posts.filter((p) => p.data.category === c.slug).length}</span></a>
+      ))}
+    </nav>
+    <main id="main" tabindex="-1"><slot /></main>
+    <script>
+      import '../scripts/sky';
+    </script>
+  </body>
+</html>
