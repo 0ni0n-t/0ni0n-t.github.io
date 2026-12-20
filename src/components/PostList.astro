@@ -1,6 +1,5 @@
 ---
-import How from './How.astro';
-import { dateOf, placeOf, urlOf, type Post } from '../lib/posts';
+import { dateOf, layerNumbers, placeOf, urlOf, type Post } from '../lib/posts';
 
 const { posts } = Astro.props as { posts: Post[] };
 ---
@@ -8,13 +7,12 @@ const { posts } = Astro.props as { posts: Post[] };
 {posts.map((post) => {
   const { title, how, layers, sub } = post.data;
   return (
-    <div class="post" data-sub={sub ?? ''} data-find={[title, placeOf(post), how, ...layers].join(' ').toLowerCase()}>
+    <div class="post" data-sub={sub ?? ''} data-layers={layerNumbers(post).join(' ')} data-find={[title, placeOf(post), how, ...layers].join(' ').toLowerCase()}>
       <time datetime={dateOf(post)}>{dateOf(post)}</time>
       <div>
         <a href={urlOf(post)}>{title}</a>
         <span class="where">{placeOf(post)}</span>
       </div>
-      <How how={how} />
     </div>
   );
 })}
