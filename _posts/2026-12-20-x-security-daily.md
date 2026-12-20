@@ -63,3 +63,13 @@ Vite를 쓴다면 업데이트하세요. 개발 서버는 꼭 필요할 때가 �
 - 내 열쇠는 어디에 모여 있나?
 
 > 사건에 관한 사실은 본문에 연결한 X 게시물을 근거로 했습니다. 용어, 원리, 비유, 조언은 일반적인 보안 지식으로 덧붙인 설명입니다. 일부 게시물은 앞부분만 확인했으니 전문은 각 링크에서 보세요.
+
+## 바로 가기
+
+| 이슈 | 설명 보기 | X 원문 |
+|---|---|---|
+| Cisco 방화벽 VPN | [1번으로](#1-방화벽이라는-문지기가-점령당할-수-있다) | [Rapid7](https://x.com/rapid7/status/2133261759343386713) |
+| VMware vCenter | [2번으로](#2-가상-서버-관리실의-출입-확인이-건너뛰어진다) | [Rapid7](https://x.com/rapid7/status/2125585986662826315) |
+| PingAM·Barracuda·Drupal | [3번으로](#3-고칠-것이-많을-때는-순서가-실력이다) | [CISA Cyber](https://x.com/CISACyber/status/2133662116192088131) |
+| Node.js | [4번으로](#4-편지를-읽다가-사고가-난다) | [Dark Web Intelligence](https://x.com/DailyDarkWeb/status/2133771677951476129) |
+| Vite 개발 서버 | [5번으로](#5-잠깐-켠-개발-서버에서-열쇠가-새어-나간다) | [The Hacker News](https://x.com/TheHackersNews/status/2131649657474552210) |
