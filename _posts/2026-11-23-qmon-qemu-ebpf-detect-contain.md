@@ -1,8 +1,10 @@
 ---
-title: "[개발] qmon — VM escape 뒤 QEMU의 이상 행동을 eBPF로 찾고 막는 도구 만들기"
+title: "qmon: VM escape 뒤 QEMU의 이상 행동을 eBPF로 찾고 막는 도구 만들기"
 category: dev
 sub: "보안 도구"
 description: "가상 머신을 탈출한 공격자가 호스트의 QEMU 프로세스로 무엇을 하는지 eBPF로 지켜보고, 위험한 행동은 BPF-LSM으로 막는 도구를 만든 과정을 실제 코드와 함께 정리합니다."
+how: 직접 실습
+layers: [OS·커널, 하이퍼바이저]
 ---
 
 ## 1. 이 개발을 하게 된 계기

@@ -1,7 +1,9 @@
 ---
-title: "[CTF / Wargame] 아직 시작하지 못한 CTF — 왜 못 했고, 어떻게 시작할지"
+title: "아직 시작하지 못한 CTF: 왜 못 했고, 어떻게 시작할지"
 category: ctf-wargame
 description: "지금까지 CTF와 워게임 활동이 없었던 이유를 솔직하게 돌아보고, 앞으로 어떻게 시작할지 정리합니다."
+how: 활동 기록
+layers: []
 ---
 
 ## 1. 이 글을 쓰게 된 계기

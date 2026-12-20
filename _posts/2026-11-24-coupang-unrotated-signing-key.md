@@ -1,8 +1,10 @@
 ---
-title: "[사고 분석] 쿠팡 개인정보 유출 — 퇴사 뒤에도 무효화되지 않은 서명 키로 만든 전자 출입증"
+title: "쿠팡 개인정보 유출: 퇴사 뒤에도 무효화되지 않은 서명 키"
 category: tech-docs
 sub: "IAM"
 description: "2025년 11월 공개된 쿠팡 개인정보 유출 사고를 보안 초보자의 질문으로 따라가며, 퇴사자의 서명 키가 무효화되지 않은 일, 정부 조사 결과와 과징금, 기관마다 다른 피해 수치를 공식 발표와 표준 문서로 확인하고 서명 키 관리의 일반 원칙을 정리합니다."
+how: 원문 대조
+layers: [데이터, ID·권한]
 date: 2026-11-24 20:20:00 +0900
 ---
 
@@ -12,7 +14,7 @@ date: 2026-11-24 20:20:00 +0900
 
 2025년 11월 쿠팡 개인정보 유출이 알려지고, 2026년 2월 과기정통부가 조사 결과를, 6월 개인정보위가 과징금을 발표했습니다. 정부 발표에 따르면 인증 시스템을 개발했던 전 직원이 퇴사 뒤에도 무효화되지 않은 서명 키로 위조한 "전자 출입증"을 만들어, 정상 로그인 없이 이용자 계정에 접속했습니다 ([K1](https://www.korea.kr/news/policyNewsView.do?newsId=148959415)). 보도자료에 쓰인 용어가 전자 출입증이어서 이 글도 그 말을 따릅니다.
 
-이 글은 "회수되지 않은 것"을 다루는 3편 시리즈의 마지막입니다. [1편]({{ "/tech-docs/2026/11/24/barracuda-unretired-vendor-key/" | relative_url }})은 폐기되지 않은 키, [2편]({{ "/tech-docs/2026/11/24/qubole-trusted-cross-account-role/" | relative_url }})은 남아 있던 신뢰 정책을 봤습니다. 저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 만들어 돌려 본 초보자입니다([랩 글]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})).
+이 글은 "회수되지 않은 것"을 다루는 3편 시리즈의 마지막입니다. [1편](/tech-docs/2026/11/24/barracuda-unretired-vendor-key/)은 폐기되지 않은 키, [2편](/tech-docs/2026/11/24/qubole-trusted-cross-account-role/)은 남아 있던 신뢰 정책을 봤습니다. 저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 만들어 돌려 본 초보자입니다([랩 글](/tech-docs/2026/11/23/eks-container-forensics-lab/)).
 
 ### 기사를 읽고 든 질문
 
@@ -43,7 +45,7 @@ date: 2026-11-24 20:20:00 +0900
 
 날짜는 정부 발표를 기준으로 하고, 확인하지 못한 날짜는 그림에서 점선 상자로 구분했습니다. 아래 목록의 번호는 그림 번호와 같습니다.
 
-![쿠팡 개인정보 유출 사고 타임라인]({{ '/assets/img/posts/coupang-incident-timeline.svg' | relative_url }})
+![쿠팡 개인정보 유출 사고 타임라인](/assets/img/posts/coupang-incident-timeline.svg)
 
 1. 퇴사: 인증 시스템 개발자였던 직원이 퇴사했고 서명 키는 바로 무효화되지 않았습니다 ([K1](https://www.korea.kr/news/policyNewsView.do?newsId=148959415)). 퇴사 시점이 2024년 11월이라는 것은 보도만 있습니다 ([KEIA](https://keia.org/the-peninsula/the-coupang-data-breach-a-timeline/), 2차, 미확인).
 2. 공격 기간: 공격 시작일이 2025년 4월 14일이라는 보도가 있으나 ([Biometric Update](https://www.biometricupdate.com/202602/south-korea-publishes-investigation-results-into-coupang-data-breach), [KEIA](https://keia.org/the-peninsula/the-coupang-data-breach-a-timeline/), 2차) 정부 영문 발표 앞부분에서는 확인하지 못했습니다. 퇴사부터 인지까지 7개월쯤이라는 서술도 같은 이유로 사실로 쓰지 않았습니다.
@@ -106,7 +108,7 @@ date: 2026-11-24 20:20:00 +0900
 
 ## 우리 랩의 토큰은 재시작하면 바뀌었는데, 이 키는 왜 그대로였을까요?
 
-사고를 보다가 팀에서 한 [컨테이너 포렌식 프로젝트]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})의 ⑨ 재시작 단계가 생각났습니다. 파드를 지워 다시 띄우자 메모리에 있던 ServiceAccount 토큰은 새 토큰으로 바뀌었고, 재시작하지 않은 비교 파드의 토큰은 그대로였습니다. 제 랩에서는 파드를 다시 만든 뒤 새 토큰이 보였습니다. 왜 바뀌는지의 내부 동작까지는 확인하지 않았습니다.
+사고를 보다가 팀에서 한 [컨테이너 포렌식 프로젝트](/tech-docs/2026/11/23/eks-container-forensics-lab/)의 ⑨ 재시작 단계가 생각났습니다. 파드를 지워 다시 띄우자 메모리에 있던 ServiceAccount 토큰은 새 토큰으로 바뀌었고, 재시작하지 않은 비교 파드의 토큰은 그대로였습니다. 제 랩에서는 파드를 다시 만든 뒤 새 토큰이 보였습니다. 왜 바뀌는지의 내부 동작까지는 확인하지 않았습니다.
 
 그 글 3-8절에는 파드를 지운 직후 401 응답이 기록됐다는 대목이 있습니다. 옛 토큰이 거절된 흔적일 수도 있겠다고 기대했지만, 그 401이 제가 확인하려던 옛 토큰 때문에 나온 것인지는 당시 기록만으로 알 수 없었습니다. 그래서 랩에서 토큰이 바뀌는 것까지만 확인했고, 훔친 토큰이 쓸모없어진다고는 말할 수 없습니다.
 

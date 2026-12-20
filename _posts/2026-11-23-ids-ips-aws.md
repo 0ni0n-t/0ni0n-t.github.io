@@ -1,8 +1,10 @@
 ---
-title: "[기술문서] IDS와 IPS — 동작 원리부터 AWS에서 직접 탐지·차단해 보기까지"
+title: "IDS와 IPS: 동작 원리부터 AWS에서 직접 탐지·차단해 보기까지"
 category: tech-docs
 sub: "AWS"
 description: "침입 탐지(IDS)와 침입 방지(IPS)의 동작 원리, 유형, 장단점, 차이를 정리하고, AWS GuardDuty와 Network Firewall로 경보와 차단을 직접 만들어 로그로 확인했습니다."
+how: 직접 실습
+layers: [클라우드 서비스, 네트워크]
 ---
 
 이 글의 캡처와 로그에서 AWS 계정 번호와 사용자 이름은 가렸습니다. 사설 IP와 리소스 ID는 실습 흐름을 따라가는 데 필요해서 그대로 두었고, 실습 자원은 글을 쓴 뒤 모두 지웠습니다.
@@ -23,7 +25,7 @@ description: "침입 탐지(IDS)와 침입 방지(IPS)의 동작 원리, 유형,
 
 제가 이해한 패킷 구조부터 정리합니다. 패킷은 머리(헤더)와 내용(페이로드)으로 나뉩니다. 머리에는 출발지와 목적지 IP, 포트, 프로토콜이 들어 있고, 내용에는 실제로 주고받는 데이터가 들어 있습니다.
 
-![패킷의 머리와 내용을 나누고, 방화벽은 머리만 보고 패킷을 직접 검사하는 IDS/IPS는 내용과 흐름까지 본다는 비교 그림]({{ '/assets/img/posts/ids-ips-layers.svg' | relative_url }})
+![패킷의 머리와 내용을 나누고, 방화벽은 머리만 보고 패킷을 직접 검사하는 IDS/IPS는 내용과 흐름까지 본다는 비교 그림](/assets/img/posts/ids-ips-layers.svg)
 
 여기서 말하는 방화벽은 IP와 포트 중심으로 판단하는 전통적인 방화벽입니다. 제품에 따라 내용까지 보는 방화벽도 있지만, 이 글에서는 이 기준으로 구분합니다. 이런 방화벽은 머리를 보고 판단합니다. 이 IP에서 443 포트로 오는 연결은 허용한다는 식입니다. AWS의 보안 그룹과 네트워크 ACL도 IP·포트·프로토콜로 규칙을 정한다는 점에서 이쪽에 가깝다고 이해했습니다. 그런데 공격이 허용된 포트를 그대로 타고 들어올 수도 있습니다. 웹 서버라면 443 포트는 열어 둘 수밖에 없고, SQL 인젝션 같은 공격 문자열도 그 열린 포트로 들어올 수 있습니다.
 
@@ -33,7 +35,7 @@ IDS(Intrusion Detection System)와 IPS(Intrusion Prevention System)는 구현에
 
 공부한 내용을 네 단계로 정리하면 다음과 같습니다(내 정리).
 
-![수집, 분석, 판정, 대응 4단계. 분석은 패킷을 받을 때와 로그를 받을 때로 나뉘고, 대응에서 IDS는 경보, IPS는 차단으로 갈라지는 흐름도]({{ '/assets/img/posts/ids-ips-pipeline.svg' | relative_url }})
+![수집, 분석, 판정, 대응 4단계. 분석은 패킷을 받을 때와 로그를 받을 때로 나뉘고, 대응에서 IDS는 경보, IPS는 차단으로 갈라지는 흐름도](/assets/img/posts/ids-ips-pipeline.svg)
 
 1. 수집: 패킷을 직접 받거나 복사본을 받습니다. 로그(DNS 질의 기록, 흐름 기록)를 읽는 방식도 있습니다.
 2. 분석: 패킷을 받은 경우에는 흩어진 패킷을 TCP 연결 단위로 묶고, HTTP라면 URI와 헤더를, TLS라면 접속하려는 도메인 이름(SNI)을 꺼냅니다. 로그를 받은 경우에는 로그에 기록된 필드(출발지, 목적지, 조회한 도메인, 호출한 API 등)를 정리합니다.
@@ -46,7 +48,7 @@ AWS에 대입하면, GuardDuty는 로그를 분석해 탐지 결과를 냅니다
 
 ## 3. 유형 ① — 어디에 설치하나: 네트워크형과 호스트형
 
-![네트워크 길목의 센서 하나가 여러 서버를 보는 NIDS와, 서버마다 에이전트를 두는 HIDS 비교 그림]({{ '/assets/img/posts/ids-ips-nids-hids.svg' | relative_url }})
+![네트워크 길목의 센서 하나가 여러 서버를 보는 NIDS와, 서버마다 에이전트를 두는 HIDS 비교 그림](/assets/img/posts/ids-ips-nids-hids.svg)
 
 | 일반적인 구분 (내 정리) | 네트워크형 (NIDS/NIPS) | 호스트형 (HIDS/HIPS) |
 |---|---|---|
@@ -91,7 +93,7 @@ AWS 문서에 따르면 GuardDuty는 CloudTrail 관리 이벤트, VPC 흐름 로
 
 ## 5. IDS와 IPS의 차이 — 경로 밖이냐, 경로 안이냐
 
-![위쪽은 경로 밖에서 복사본을 받아 경보만 보내는 IDS, 아래쪽은 경로 한가운데에서 악성 패킷을 버리는 IPS]({{ '/assets/img/posts/ids-ips-inline-vs-passive.svg' | relative_url }})
+![위쪽은 경로 밖에서 복사본을 받아 경보만 보내는 IDS, 아래쪽은 경로 한가운데에서 악성 패킷을 버리는 IPS](/assets/img/posts/ids-ips-inline-vs-passive.svg)
 
 이 그림이 이 글에서 가장 중요합니다. 그림의 IDS는 통신 경로 밖에서 복사본을 받습니다. 그래서 악성 패킷을 발견해도 원래 패킷이 서버로 가는 것을 직접 멈추지 못합니다. 경로 밖 IDS가 스스로 할 수 있는 일은 알리는 것까지입니다. IDS 기능을 경로 안 장비에서 경보 규칙으로 구현할 수도 있는데, 7장 실습의 Network Firewall `alert` 규칙이 그런 예입니다. IPS는 통신 경로 안에 서 있습니다. 모든 패킷이 IPS를 지나야 서버로 갈 수 있으니, 나쁜 패킷은 그 자리에서 버릴 수 있습니다.
 
@@ -145,19 +147,19 @@ aws guardduty create-sample-findings \
 | UnauthorizedAccess:EC2/SSHBruteForce | 침입 시도 — SSH 비밀번호 대입 | 낮음 (2.0) |
 | Backdoor:EC2/C&CActivity.B!DNS | 침입 후 — 알려진 C&C 서버 도메인 조회 | 높음 (8.0) |
 
-![GuardDuty 결과 목록. [샘플]로 시작하는 탐지 3건이 심각도와 함께 보인다]({{ '/assets/img/posts/ids-ips-cap-01-gd-list.png' | relative_url }})
+![GuardDuty 결과 목록. [샘플]로 시작하는 탐지 3건이 심각도와 함께 보인다](/assets/img/posts/ids-ips-cap-01-gd-list.png)
 
 AWS 문서대로 샘플 탐지는 제목이 [SAMPLE]로 시작하고, 이번에 쓴 한국어 콘솔 화면에서는 캡처처럼 [샘플]로 표시됐습니다. 목록 아래쪽에 가린 두 건은 이 실습과 상관없는 실제 기록입니다.
 
-![C&C 탐지의 상세 패널 윗부분. 심각도 높음, 대상 인스턴스 i-99999999]({{ '/assets/img/posts/ids-ips-cap-02-gd-detail.png' | relative_url }})
+![C&C 탐지의 상세 패널 윗부분. 심각도 높음, 대상 인스턴스 i-99999999](/assets/img/posts/ids-ips-cap-02-gd-detail.png)
 
-![C&C 탐지의 상세 패널 아랫부분. Action type DNS_REQUEST, Blocked false, Sample true]({{ '/assets/img/posts/ids-ips-cap-02-gd-detail-2.png' | relative_url }})
+![C&C 탐지의 상세 패널 아랫부분. Action type DNS_REQUEST, Blocked false, Sample true](/assets/img/posts/ids-ips-cap-02-gd-detail-2.png)
 
 상세 화면에서 눈여겨볼 줄은 `Blocked: false` 입니다. GuardDuty는 이 인스턴스가 C&C 도메인을 조회했다는 것을 알려 주고, 그 조회는 막히지 않았다고(`Blocked: false`) 표시합니다. 로그를 분석해 탐지 결과를 내는 서비스라서 그렇다고 이해했습니다. 막으려면 탐지 결과를 이용한 별도 대응을 붙여야 할 것으로 생각합니다. 이 부분은 직접 확인하지 못했습니다.
 
 ### 실습 B. Network Firewall — 경로 한가운데에서 끊는다
 
-![실습 구성도. EC2의 트래픽이 방화벽 엔드포인트, NAT 게이트웨이, 인터넷 게이트웨이를 차례로 지나고, 로그는 CloudWatch Logs로 간다]({{ '/assets/img/posts/ids-ips-aws-lab.svg' | relative_url }})
+![실습 구성도. EC2의 트래픽이 방화벽 엔드포인트, NAT 게이트웨이, 인터넷 게이트웨이를 차례로 지나고, 로그는 CloudWatch Logs로 간다](/assets/img/posts/ids-ips-aws-lab.svg)
 
 구성도의 번호 순서대로 트래픽이 흐릅니다.
 
@@ -170,11 +172,11 @@ AWS 문서대로 샘플 탐지는 제목이 [SAMPLE]로 시작하고, 이번에 
 
 라우팅 테이블 세 개를 콘솔에서 확인했습니다.
 
-![rt-work 라우팅. 0.0.0.0/0의 대상이 방화벽 엔드포인트 vpce-0e664816f12c2361f]({{ '/assets/img/posts/ids-ips-cap-06-rt-work.png' | relative_url }})
+![rt-work 라우팅. 0.0.0.0/0의 대상이 방화벽 엔드포인트 vpce-0e664816f12c2361f](/assets/img/posts/ids-ips-cap-06-rt-work.png)
 
-![rt-fw 라우팅. 0.0.0.0/0의 대상이 NAT 게이트웨이]({{ '/assets/img/posts/ids-ips-cap-07-rt-fw.png' | relative_url }})
+![rt-fw 라우팅. 0.0.0.0/0의 대상이 NAT 게이트웨이](/assets/img/posts/ids-ips-cap-07-rt-fw.png)
 
-![rt-pub 라우팅. 0.0.0.0/0은 인터넷 게이트웨이, 172.31.64.0/24는 방화벽 엔드포인트]({{ '/assets/img/posts/ids-ips-cap-08-rt-pub.png' | relative_url }})
+![rt-pub 라우팅. 0.0.0.0/0은 인터넷 게이트웨이, 172.31.64.0/24는 방화벽 엔드포인트](/assets/img/posts/ids-ips-cap-08-rt-pub.png)
 
 방화벽에는 규칙 그룹 하나를 연결했고, 규칙은 두 줄입니다.
 
@@ -186,11 +188,11 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (http.uri; content:"/ids-ips-test"
 - 1000001번 규칙은 IPS처럼 동작합니다. SNI가 example.com으로 끝나는 TLS 연결을 끊습니다.
 - 1000002번 규칙은 IDS처럼 동작합니다. URI에 `/ids-ips-test`가 들어간 HTTP 요청을 통과시키고 경보만 남깁니다.
 
-![방화벽 개요. 상태 준비됨, 정책 ids-ips-lab-policy, 기본 VPC에 연결]({{ '/assets/img/posts/ids-ips-cap-03-nfw-firewall.png' | relative_url }})
+![방화벽 개요. 상태 준비됨, 정책 ids-ips-lab-policy, 기본 VPC에 연결](/assets/img/posts/ids-ips-cap-03-nfw-firewall.png)
 
-![방화벽 엔드포인트. ap-northeast-2a의 방화벽 서브넷에 vpce-0e664816f12c2361f가 준비됨]({{ '/assets/img/posts/ids-ips-cap-03-nfw-firewall-2.png' | relative_url }})
+![방화벽 엔드포인트. ap-northeast-2a의 방화벽 서브넷에 vpce-0e664816f12c2361f가 준비됨](/assets/img/posts/ids-ips-cap-03-nfw-firewall-2.png)
 
-![방화벽 정책. 상태 저장 규칙 그룹 ids-ips-lab-rules, 용량 100]({{ '/assets/img/posts/ids-ips-cap-05-nfw-policy.png' | relative_url }})
+![방화벽 정책. 상태 저장 규칙 그룹 ids-ips-lab-rules, 용량 100](/assets/img/posts/ids-ips-cap-05-nfw-policy.png)
 
 #### 결과 — 무엇이 통과하고 무엇이 막혔나
 
@@ -208,7 +210,7 @@ example.com 두 건은 응답 없이 10초 뒤 시간 초과가 났습니다. �
 
 방화벽 쪽 기록은 CloudWatch Logs Insights로 확인했습니다.
 
-![Logs Insights 결과. blocked 4건(sid 1000001, example.com, www.example.com)과 allowed 2건(sid 1000002, neverssl.com)]({{ '/assets/img/posts/ids-ips-cap-09-logs-insights.png' | relative_url }})
+![Logs Insights 결과. blocked 4건(sid 1000001, example.com, www.example.com)과 allowed 2건(sid 1000002, neverssl.com)](/assets/img/posts/ids-ips-cap-09-logs-insights.png)
 
 | 시각 (KST) | 동작 | 규칙 | 대상 |
 |---|---|---|---|

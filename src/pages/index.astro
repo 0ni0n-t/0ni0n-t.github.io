@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { LAYERS } from '../data/layers';
+import { PICKS } from '../data/site';
+import { dateOf, getPosts, layerNumbers, urlOf } from '../lib/posts';
+
+const posts = await getPosts();
+const picks = PICKS.map(([id, why]) => {
+  const post = posts.find((p) => p.id === id);
+  if (!post) throw new Error(`src/data/site.ts의 PICKS에 없는 글이 있습니다: ${id}`);
+  return { post, why };
+});
+// 배에서 내린 줄 하나가 글 하나. 왼쪽이 오래된 글이다.
+const lines = posts.filter((p) => p.data.layers.length).reverse();
+const count = (layer: (typeof LAYERS)[number]) => lines.filter((p) => p.data.layers.includes(layer)).length;
+const stars = Array.from({ length: 70 }, (_, i) => ({ cx: `${((i * 61.803 + 7) % 100).toFixed(2)}%`, cy: `${((i * 37.7 + 3) % 92).toFixed(2)}%`, r: [1, 1.4, 2][i % 3] }));
+---
+
+<Base>
+  <div class="home" id="home">
+    <div class="scene">
+      <svg class="stars" aria-hidden="true">{stars.map((s) => <circle {...s} />)}</svg>
+      <div class="sky">
+        <h1>클라우드 보안을 애플리케이션부터 하드웨어까지 공부하고 실습한 기록</h1>
+        <h2>먼저 읽을 글</h2>
+        <ul class="picks">
+          {picks.map(({ post, why }) => <li><a href={urlOf(post)}>{post.data.title}</a><p>{why}</p></li>)}
+        </ul>
+      </div>
+      <div class="surface" id="surface">
+        <svg class="cloud one" viewBox="0 0 112 46" aria-hidden="true"><use href="#cloud" /></svg>
+        <svg class="cloud two" viewBox="0 0 112 46" aria-hidden="true"><use href="#cloud" /></svg>
+        <svg class="gull one" viewBox="0 0 40 16" aria-hidden="true"><use href="#gull" /></svg>
+        <svg class="gull two" viewBox="0 0 40 16" aria-hidden="true"><use href="#gull" /></svg>
+        <div class="track" id="track">
+          <button type="button" class="orb" id="orb" role="slider" aria-label="시간대" aria-valuemin="5" aria-valuemax="29" aria-valuenow="13">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="sun" cx="32" cy="32" r="29" /><path class="moon" d="M38 5A28 28 0 1 0 60 42 23 23 0 0 1 38 5Z" /></svg>
+          </button>
+          <div class="clock" id="clock"><b></b><span></span></div>
+        </div>
+        <div class="swell"></div>
+        <div class="lane" aria-hidden="true"><div class="ship" id="ship"><svg viewBox="0 0 88 84"><use href="#boat" /></svg></div></div>
+        <div class="swell near"></div>
+      </div>
+    </div>
+    <figure class="sea" aria-label="바다 단면도. 가로는 시간, 세로는 깊이이고, 글마다 어느 층까지 다뤘는지 줄로 보여 줍니다.">
+      <div class="strata">
+        {LAYERS.map((layer, i) => <div class={`row l${i + 1}`}><span>{layer}<small>{count(layer) ? `${count(layer)}편` : '아직 없음'}</small></span></div>)}
+        <div class="glint" id="glint"></div>
+        <div class="bores">
+          {lines.map((post) => {
+            const mine = layerNumbers(post);
+            const deepest = Math.max(...mine);
+            const layers = post.data.layers.join(', ');
+            return (
+              <a class="bore" href={urlOf(post)} aria-label={`${post.data.title}. 층: ${layers}`} data-title={post.data.title} data-note={`${dateOf(post)}, ${post.data.how}, ${layers}`}>
+                {LAYERS.map((_, i) => <i class:list={[{ hit: mine.includes(i + 1), end: i + 1 === deepest, past: i + 1 > deepest }]} />)}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+      <figcaption class="read" id="read"><b>배에서 내린 줄 하나가 글 하나입니다</b><span>왼쪽이 오래된 글이고, 동그라미가 그 글이 다룬 층입니다. 줄을 고르면 글이 열립니다.</span></figcaption>
+    </figure>
+  </div>
+  <div class="wrap">
+    <div class="bar">
+      <h2>모든 글</h2>
+      <label class="find">글 찾기 <input type="search" id="find" placeholder="예: IAM, 커널, 실습" autocomplete="off" /></label>
+    </div>
+    <div class="list" id="list"><PostList posts={posts} /></div>
+    <p class="none" id="none" role="status" hidden>맞는 글이 없습니다. 다른 낱말로 찾거나 위에서 카테고리를 골라 보세요.</p>
+    <p class="key">오른쪽 막대는 왼쪽 끝이 애플리케이션, 오른쪽 끝이 하드웨어입니다. 칠한 칸이 그 글이 다루는 층입니다. 초록 표시는 제 환경에서 직접 해 보고 출력까지 남긴 글에만 붙습니다.</p>
+  </div>
+  <script>
+    import '../scripts/home';
+  </script>
+</Base>

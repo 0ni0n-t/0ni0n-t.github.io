@@ -1,0 +1,6 @@
+---
+const { how } = Astro.props as { how: string };
+const lab = how === '직접 실습';
+---
+
+<span class:list={['how', { lab }]}>{lab && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.500 8.500l3.500 3.500 7.500-8" /></svg>}{how}</span>

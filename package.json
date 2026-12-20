@@ -1,0 +1,23 @@
+{
+  "name": "0ni0n-t-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "local:setup": "node scripts/local.mjs setup",
+    "local:dev": "node scripts/local.mjs dev",
+    "local:build": "node scripts/local.mjs build",
+    "local:preview": "node scripts/local.mjs preview",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.0",
+    "@fontsource/gothic-a1": "5.3.1",
+    "@fontsource/hahmlet": "5.3.1",
+    "@fontsource/source-code-pro": "5.3.2",
+    "astro": "7.5.2",
+    "sharp": "0.35.6"
+  }
+}

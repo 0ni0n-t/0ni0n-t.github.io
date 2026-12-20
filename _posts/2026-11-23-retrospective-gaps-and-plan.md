@@ -1,7 +1,9 @@
 ---
-title: "[회고] 지금까지의 활동에서 부족했던 것과 채울 계획"
+title: "지금까지의 활동에서 부족했던 것과 채울 계획"
 category: tech-docs
 description: "개발, CTF, 버그바운티, 기술문서, 논문, 자격증 6개 분야의 활동을 한눈에 돌아보고, 공통으로 부족했던 점과 앞으로 채울 계획을 정리합니다."
+how: 활동 기록
+layers: []
 ---
 
 ## 1. 이 글을 쓰게 된 계기
@@ -22,12 +24,12 @@ description: "개발, CTF, 버그바운티, 기술문서, 논문, 자격증 6개
 
 | 분야 | 한 것 | 결과 | 글 |
 |---|---|---|---|
-| 개발 | QEMU 이상 행동을 eBPF로 탐지하고 BPF-LSM으로 막는 도구 qmon | 탐지와 봉쇄가 실제 QEMU에서 동작, 실제 CVE 재현은 아직 | [qmon 개발기]({% post_url 2026-11-23-qmon-qemu-ebpf-detect-contain %}) |
-| CTF / Wargame | 없음 | 문제 풀이, 대회 참가 기록 없음 | [아직 시작하지 못한 CTF]({% post_url 2026-11-23-ctf-not-started-yet %}) |
-| Bug Bounty | 프로그램 선정, scope 문서, 격리 랩 퍼징 | 제출 0건, 보상 0원 | [첫 버그바운티 준비]({% post_url 2026-11-23-bug-bounty-first-steps %}) |
-| 블로그 / 기술문서 | EKS 컨테이너 포렌식 랩 구축과 공격 9단계 재현 | 증거로 9단계를 식별하고 주요 흐름을 조건부 재구성, 결과를 과장한 실수도 있었음 | [EKS 컨테이너 포렌식]({% post_url 2026-11-23-eks-container-forensics-lab %}) |
-| 논문 / 컨퍼런스 | 논문 주제 재설정, 논문 2편 읽기 | 주제와 목표 학회 확정, 리뷰 1편 게시 | [논문 주제 정하기]({% post_url 2026-11-23-paper-topic-and-reading %}) |
-| 공모전 / 자격증 | 없음 | 자격증 0개, 공모전 0회 | [자격증 준비 계획]({% post_url 2026-11-23-certs-plan-for-aws %}) |
+| 개발 | QEMU 이상 행동을 eBPF로 탐지하고 BPF-LSM으로 막는 도구 qmon | 탐지와 봉쇄가 실제 QEMU에서 동작, 실제 CVE 재현은 아직 | [qmon 개발기](/dev/2026/11/23/qmon-qemu-ebpf-detect-contain/) |
+| CTF / Wargame | 없음 | 문제 풀이, 대회 참가 기록 없음 | [아직 시작하지 못한 CTF](/ctf-wargame/2026/11/23/ctf-not-started-yet/) |
+| Bug Bounty | 프로그램 선정, scope 문서, 격리 랩 퍼징 | 제출 0건, 보상 0원 | [첫 버그바운티 준비](/bug-bounty/2026/11/23/bug-bounty-first-steps/) |
+| 블로그 / 기술문서 | EKS 컨테이너 포렌식 랩 구축과 공격 9단계 재현 | 증거로 9단계를 식별하고 주요 흐름을 조건부 재구성, 결과를 과장한 실수도 있었음 | [EKS 컨테이너 포렌식](/tech-docs/2026/11/23/eks-container-forensics-lab/) |
+| 논문 / 컨퍼런스 | 논문 주제 재설정, 논문 2편 읽기 | 주제와 목표 학회 확정, 리뷰 1편 게시 | [논문 주제 정하기](/papers-conferences/2026/11/23/paper-topic-and-reading/) |
+| 공모전 / 자격증 | 없음 | 자격증 0개, 공모전 0회 | [자격증 준비 계획](/contests-certs/2026/11/23/certs-plan-for-aws/) |
 
 ## 4. 부족했던 점
 

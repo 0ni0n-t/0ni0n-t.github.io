@@ -1,8 +1,10 @@
 ---
-title: "[사고 분석] Qubole 경유 침해 — 쓰지 않는 연동에 남아 있던 신뢰 관계"
+title: "Qubole 경유 침해: 쓰지 않는 연동에 남아 있던 신뢰 관계"
 category: tech-docs
 sub: "IAM"
 description: "2026년 11월 공개된 Qubole 경유 AWS 교차 계정 침해를 보안 초보자의 질문으로 따라가며, External ID가 있었는데도 왜 막지 못했는지 Wiz·Sentra 보고서와 AWS 문서로 확인하고 내 계정의 신뢰 정책 점검법을 정리합니다."
+how: 원문 대조
+layers: [ID·권한, 클라우드 서비스]
 date: 2026-11-24 20:10:00 +0900
 ---
 
@@ -11,9 +13,9 @@ date: 2026-11-24 20:10:00 +0900
 
 Wiz는 2026년 11월 9일 블로그에서, 10월 14일부터 26일 사이 누군가 Qubole의 AWS 계정에 속한 IAM 사용자 2개의 자격 증명으로 여러 고객 계정의 연동용 IAM 역할을 맡아 비밀값과 S3 데이터를 가져갔다고 밝혔습니다 ([W1](https://www.wiz.io/blog/qubole-cross-account-access-abused-in-the-wild)). 이 사고를 처음 발견해 Wiz에 알린 쪽은 피해 고객 환경을 지키던 보안 업체 Sentra입니다 ([T1](https://sentra.io/blog/breaches/inside-the-qubole-supply-chain-attack)).
 
-이 글은 "회수되지 않은 신뢰"를 다루는 3편 시리즈의 2편입니다. [1편]({{ "/tech-docs/2026/11/24/barracuda-unretired-vendor-key/" | relative_url }})에서는 쓰지 않는 키가 남은 사고를 봤고, 이번에는 키 대신 고객 계정에 남은 신뢰 관계가 어떻게 이용됐는지 따라가 보겠습니다.
+이 글은 "회수되지 않은 신뢰"를 다루는 3편 시리즈의 2편입니다. [1편](/tech-docs/2026/11/24/barracuda-unretired-vendor-key/)에서는 쓰지 않는 키가 남은 사고를 봤고, 이번에는 키 대신 고객 계정에 남은 신뢰 관계가 어떻게 이용됐는지 따라가 보겠습니다.
 
-Qubole와 모회사 Idera가 낸 공식 공지는 제가 찾아본 범위에서 찾지 못했습니다. 그래서 사실의 근거는 침해 활동을 직접 관측한 Wiz와 Sentra의 보고서, 그리고 언론 보도입니다. 저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 만들어 돌려 본 초보자입니다([랩 글]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})).
+Qubole와 모회사 Idera가 낸 공식 공지는 제가 찾아본 범위에서 찾지 못했습니다. 그래서 사실의 근거는 침해 활동을 직접 관측한 Wiz와 Sentra의 보고서, 그리고 언론 보도입니다. 저는 보안 전문가가 아니고 AWS EKS 컨테이너 포렌식 랩을 만들어 돌려 본 초보자입니다([랩 글](/tech-docs/2026/11/23/eks-container-forensics-lab/)).
 
 기사를 읽으면서 제일 이해가 안 된 건 External ID라는 안전장치가 있었는데도 접근을 막지 못했다는 대목이었습니다. 그 전에 남의 계정이 내 계정의 역할을 맡는다는 게 무슨 뜻인지부터 찾아봤습니다.
 
@@ -51,7 +53,7 @@ External ID는 신뢰 정책 조건에 넣는 값입니다. 업체가 AssumeRole
 
 타임라인은 [W1](https://www.wiz.io/blog/qubole-cross-account-access-abused-in-the-wild)을 따랐고, 탐지 부분만 [T1](https://sentra.io/blog/breaches/inside-the-qubole-supply-chain-attack)에서 가져왔습니다. 그림 번호는 아래 목록과 같습니다.
 
-![Qubole 경유 침해 공격 경로]({{ '/assets/img/posts/qubole-cross-account-attack-path.svg' | relative_url }})
+![Qubole 경유 침해 공격 경로](/assets/img/posts/qubole-cross-account-attack-path.svg)
 
 1. Qubole 계정의 IAM 사용자 자격 증명: 공격자가 쓴 자격 증명이 어떻게 유출됐는지는 확인되지 않았습니다. 첫 AssumeRole은 10월 14일이었고, 두 번째 IAM 사용자는 10월 18일부터 쓰였습니다.
 2. 고객 계정의 연동 역할: 공격자는 AssumeRole을 부르면서 올바른 External ID를 넣었고 전부 성공했습니다. 세션 이름은 quiam-으로 시작했습니다. Wiz가 적은 접속 IP는 Mullvad VPN과 OVH 서버였습니다.
@@ -145,13 +147,13 @@ aws cloudtrail lookup-events \
 
 ## 사고를 읽다가 떠오른 팀 프로젝트
 
-팀에서 했던 [컨테이너 포렌식 프로젝트]({{ "/tech-docs/2026/11/23/eks-container-forensics-lab/" | relative_url }})의 EC2 사전 실습이 생각났습니다. 웹 서버 역할의 임시 자격 증명을 메타데이터에서 꺼내 미끼 파일 1개를 가져가게 했고, 그 흔적을 CloudTrail 관리 이벤트와 S3 데이터 이벤트로 거슬러 올라가 찾았습니다. 훔친 역할을 그 서버 안에서 그대로 썼을 때는 CloudTrail에 찍히는 IP가 원래 서버와 같아서, IP만으로는 이상을 알 수 없었습니다.
+팀에서 했던 [컨테이너 포렌식 프로젝트](/tech-docs/2026/11/23/eks-container-forensics-lab/)의 EC2 사전 실습이 생각났습니다. 웹 서버 역할의 임시 자격 증명을 메타데이터에서 꺼내 미끼 파일 1개를 가져가게 했고, 그 흔적을 CloudTrail 관리 이벤트와 S3 데이터 이벤트로 거슬러 올라가 찾았습니다. 훔친 역할을 그 서버 안에서 그대로 썼을 때는 CloudTrail에 찍히는 IP가 원래 서버와 같아서, IP만으로는 이상을 알 수 없었습니다.
 
 랩에서는 서버에 붙은 역할의 자격 증명을 꺼내 썼고, 이번에는 벤더 계정의 자격 증명으로 고객 계정의 역할을 맡았다는 점이 다릅니다. 로그에 찍힌 호출자가 고객이 직접 믿기로 한 이름이라 겉보기엔 평소와 같았을 것 같습니다. Wiz가 적은 접속 IP는 VPN과 OVH 서버였는데, 평소 Qubole이 어디서 접속하는지 알고 있었다면 이런 주소가 눈에 띄었을까요? 실제 고객 환경의 로그는 제가 본 적이 없어서 어디까지나 궁금증입니다.
 
 ## 다음 편 예고
 
-[다음 글]({{ "/tech-docs/2026/11/24/coupang-unrotated-signing-key/" | relative_url }})에서는 쿠팡 사고를 읽으면서 서명 키가 어떤 역할을 하는지부터 살펴보겠습니다.
+[다음 글](/tech-docs/2026/11/24/coupang-unrotated-signing-key/)에서는 쿠팡 사고를 읽으면서 서명 키가 어떤 역할을 하는지부터 살펴보겠습니다.
 
 ## 참고
 
